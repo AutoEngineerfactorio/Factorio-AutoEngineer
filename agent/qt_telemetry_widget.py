@@ -51,6 +51,7 @@ QGridLayout = qt_widgets.QGridLayout
 QHBoxLayout = qt_widgets.QHBoxLayout
 QHeaderView = qt_widgets.QHeaderView
 QLabel = qt_widgets.QLabel
+QLineEdit = qt_widgets.QLineEdit
 QPlainTextEdit = qt_widgets.QPlainTextEdit
 QSplitter = qt_widgets.QSplitter
 QTableWidget = qt_widgets.QTableWidget
@@ -62,12 +63,16 @@ QWidget = qt_widgets.QWidget
 Qt_Vertical = qt_core.Qt.Orientation.Vertical
 
 #: The columns of the production table.
-FLOW_COLUMNS = ("Material", "Kind", "In /min", "Out /min", "In /s",
-                 "Out /s", "Net /min")
+#: ``Consumed`` is what the factory takes in and ``Produced`` is what
+#: it makes, which is how Factorio's own production statistics
+#: present the two flow directions.
+FLOW_COLUMNS = ("Material", "Kind", "Consumed /min", "Produced /min",
+                 "Consumed /s", "Produced /s", "Net /min")
 
 #: The columns of the electrical table.
-POWER_COLUMNS = ("Network", "Available Power", "Requested Power", "Demand Energy /s",
-                 "Satisfaction", "Headroom")
+POWER_COLUMNS = ("Network", "Available Power", "Requested Power",
+                  "Demand Energy /s", "Satisfaction", "Headroom",
+                  "Accumulator")
 
 #: The key of every electrical column in the display mapping.
 #:
@@ -76,7 +81,7 @@ POWER_COLUMNS = ("Network", "Available Power", "Requested Power", "Demand Energy
 #: purpose: looking a header up in the display mapping would silently
 #: produce an empty cell for every column.
 POWER_KEYS = ("network", "generation", "consumption", "energy_per_second",
-              "satisfaction", "headroom")
+              "satisfaction", "headroom", "accumulator")
 
 #: The upper bound on the rows one table shows.
 MAX_ROWS = 200
@@ -141,6 +146,8 @@ class TelemetryWidget(QWidget):
         self._model = build_model(None)
         self._series_kinds = (PRODUCTION_SERIES if role == ROLE_PRODUCTION
                               else ELECTRICAL_SERIES)
+        #: The material filter of the production table.
+        self._filter = ""
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 10, 12, 12)
         layout.setSpacing(8)
@@ -157,6 +164,10 @@ class TelemetryWidget(QWidget):
         self.surface.setObjectName("faint")
         layout.addWidget(self.surface)
 
+        self.speed = QLabel("Game speed: not reported")
+        self.speed.setObjectName("faint")
+        layout.addWidget(self.speed)
+
         self.selector_label = QLabel(
             "Observed material" if role == ROLE_PRODUCTION
             else "Observed electrical network")
@@ -167,6 +178,12 @@ class TelemetryWidget(QWidget):
         self.selector.setObjectName("tool")
         self.selector.currentIndexChanged.connect(self._on_selection_changed)
         layout.addWidget(self.selector)
+
+        self.search = QLineEdit()
+        self.search.setObjectName("tool")
+        self.search.setPlaceholderText("Filter materials by name")
+        self.search.textChanged.connect(self._on_search_changed)
+        layout.addWidget(self.search)
 
         splitter = QSplitter(Qt_Vertical)
 
@@ -265,6 +282,33 @@ class TelemetryWidget(QWidget):
         else:
             self.surface.setText("Surface: not reported")
             self.surface.setVisible(True)
+        # The requested game speed and the speed the game actually achieved
+        # are shown separately: the requested speed is never presented as
+        # the achieved one.
+        speed_parts = []
+        if model.requested_speed is not None:
+            speed_parts.append(f"requested {model.requested_speed:g}x")
+        if model.achieved_ups is not None:
+            speed_parts.append(f"achieved {model.achieved_ups:,.1f} UPS")
+        if speed_parts:
+            self.speed.setText("Game speed: " + " • ".join(speed_parts))
+        else:
+            self.speed.setText("Game speed: not reported")
+        self.speed.setVisible(True)
+        # The requested game speed and the speed the game actually achieved
+        # are shown separately: the requested speed is never presented as the
+        # achieved one.
+        speed_parts = []
+        if model.requested_speed is not None:
+            speed_parts.append(f"requested {model.requested_speed:g}x")
+        if model.achieved_ups is not None:
+            speed_parts.append(f"achieved {model.achieved_ups:,.1f} UPS")
+        if speed_parts:
+            self.speed.setText("Game speed: " + " • ".join(speed_parts))
+            self.speed.setVisible(True)
+        else:
+            self.speed.setText("Game speed: not reported")
+            self.speed.setVisible(True)
         self._fill_flows(model)
         self._fill_networks(model)
         self._fill_candidates(model)
@@ -403,9 +447,20 @@ class TelemetryWidget(QWidget):
             return []
         return self.charts[index].drawn_values()
 
+    def _on_search_changed(self, text: str) -> None:
+        """Filter the production table by material name."""
+        self._filter = (text or "").strip().casefold()
+        self._fill_flows(self._model)
+
     def _fill_flows(self, model: TelemetryModel) -> None:
-        """Fill the production table."""
-        rows = model.flows[:MAX_ROWS]
+        """Fill the production table.
+
+        The material filter is applied here, so a search never shows a row
+        that does not match it.
+        """
+        rows = [row for row in model.flows
+                if not self._filter or self._filter in row.name.casefold()]
+        rows = rows[:MAX_ROWS]
         self.flow_table.setRowCount(len(rows))
         for index, row in enumerate(rows):
             values = (
@@ -426,7 +481,7 @@ class TelemetryWidget(QWidget):
         rows = model.networks[:MAX_ROWS]
         self.power_table.setRowCount(len(rows))
         for index, network in enumerate(rows):
-            display = network_display(network)
+            display = network_display(network, model.ticks_per_second)
             values = tuple(display.get(key, "") for key in POWER_KEYS)
             for column, value in enumerate(values):
                 self.power_table.setItem(

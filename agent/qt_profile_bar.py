@@ -104,7 +104,6 @@ class ProfileBar(QFrame):
         self.profile = label("No profile selected", "headerValue")
         self.profile.setMinimumWidth(200)
         layout.addWidget(self.profile)
-
         self.version = label("—", "muted")
         layout.addWidget(self.version)
 
@@ -175,7 +174,13 @@ class ProfileBar(QFrame):
         if state.running and state.owned:
             self.state.setText("Game running (started by AutoEngineer)")
         elif state.running:
-            self.state.setText("Game running (started outside AutoEngineer)")
+            profile_state = self.manager.session_state(identifier)
+            if profile_state and profile_state.get("running"):
+                self.state.setText("Selected profile client already running")
+            elif self._catalog_server_active():
+                self.state.setText("AutoEngineer test server online")
+            else:
+                self.state.setText("Game client running (not dashboard-owned)")
         else:
             self.state.setText("Game not running")
         self._update_buttons(state)
@@ -187,14 +192,19 @@ class ProfileBar(QFrame):
         running = bool(state.running) if state is not None else False
         owned = bool(state.owned) if state is not None else False
         has_profile = self.session is not None
-        self.launch_button.setEnabled(has_profile and not running)
+        profile_state = (self.manager.session_state(self.session_profile)
+                         if has_profile and self.session_profile else None)
+        client_active = bool(profile_state and profile_state.get("running"))
+        self.launch_button.setText("Launch game")
+        self.launch_button.setEnabled(has_profile and not running and not client_active)
         self.stop_button.setEnabled(has_profile and running and owned)
         if not has_profile:
             self.launch_button.setToolTip("Select a profile first")
             self.stop_button.setToolTip("Select a profile first")
         elif running and not owned:
             self.launch_button.setToolTip(
-                "A Factorio instance is already running")
+                "A Factorio process is active. Use Current World server "
+                "controls for the AutoEngineer test server.")
             self.stop_button.setToolTip(
                 "The running instance was not started by AutoEngineer and is "
                 "left alone")
@@ -202,10 +212,41 @@ class ProfileBar(QFrame):
             self.launch_button.setToolTip("Start the game for this profile")
             self.stop_button.setToolTip("Stop the game AutoEngineer started")
 
+    def _catalog_server_active(self) -> bool:
+        """Recognize only our recorded disposable headless server, not any game."""
+        import json
+        from pathlib import Path
+
+        import psutil
+
+        project = Path(__file__).resolve().parents[1]
+        if self.manager.root.resolve() != (project / ".local/factorio-profiles").resolve():
+            return False
+        record = project / ".local/qt-interactive-catalog-session/server.json"
+        try:
+            data = json.loads(record.read_text(encoding="utf-8"))
+            pid = data["pid"]
+            process = psutil.Process(pid)
+            arguments = process.cmdline()
+            return (process.is_running()
+                    and process.name().lower() == "factorio.exe"
+                    and "--start-server" in arguments
+                    and "--port" in arguments
+                    and arguments[arguments.index("--port") + 1] == "34214")
+        except (OSError, ValueError, KeyError, IndexError, TypeError,
+                psutil.Error):
+            return False
+
     # -- actions ---------------------------------------------------------
 
     def launch(self) -> None:
-        """Start the game of the selected profile, after a confirmation."""
+        """Start the selected standalone game client."""
+        current = (self.manager.session_state(self.session_profile)
+                   if self.session_profile else None)
+        if current and current.get("running"):
+            self.feedback.setText("The selected Factorio client is already open.")
+            self.reload()
+            return
         if self.session is None:
             self.feedback.setText("Select a profile first.")
             return
@@ -223,6 +264,45 @@ class ProfileBar(QFrame):
         if self.on_game_launched is not None:
             self.on_game_launched()
         self.reload()
+
+    def join_catalog_server(self) -> None:
+        """Launch a separately configured Steam client to join our test server.
+
+        This is a join action, not GameSession.launch(): the headless test
+        server is already running and must remain untouched.
+        """
+        import subprocess
+
+        try:
+            profile = self.manager.load("steam-2-1-24-autoengineer")
+            exe = profile.executable
+            config = profile.config_directory / "config.ini"
+            if not (exe.is_file() and config.is_file()
+                    and profile.mods_directory.is_dir()):
+                raise SessionError("Steam 2.1.24 test profile is incomplete")
+            if not self.confirm("Join disposable Factorio catalog server "
+                                "at 127.0.0.1:34214?"):
+                return
+            for process in __import__("psutil").process_iter(["name", "cmdline"]):
+                try:
+                    if (process.info["name"] or "").lower() == "factorio.exe":
+                        args = process.info["cmdline"] or []
+                        if "--start-server" not in args:
+                            self.feedback.setText(
+                                "Factorio client is already open; connect from it "
+                                "using Multiplayer → Connect to address.")
+                            return
+                except (OSError, __import__("psutil").Error):
+                    continue
+            subprocess.Popen(
+                [str(exe), "--config", str(config),
+                 "--mod-directory", str(profile.mods_directory),
+                 "--mp-connect", "127.0.0.1:34214"],
+                cwd=str(profile.installation_root),
+                stdin=subprocess.DEVNULL)
+            self.feedback.setText("Steam client starting; joining catalog test…")
+        except (OSError, ProfileError, SessionError) as error:
+            self.feedback.setText(f"Could not join catalog server: {error}")
 
     def stop(self) -> None:
         """Stop the game AutoEngineer started, after a confirmation."""

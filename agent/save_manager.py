@@ -32,7 +32,7 @@ import re
 import shutil
 import tempfile
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -173,6 +173,30 @@ def resolve_save(root: Path, name: str) -> Path:
     return resolved
 
 
+def _valid_factorio_level_archive(path: Path) -> bool:
+    """Recognize native Factorio saves without assuming level.dat is JSON.
+
+    Factorio 2.x commonly stores binary level-init.dat and script.dat,
+    not a JSON level.dat. This is a structural check, not a game load test.
+    """
+    try:
+        with zipfile.ZipFile(path) as archive:
+            entries = {info.filename: info for info in archive.infolist()}
+            roots = {name.split("/")[0] for name in entries if "/" in name}
+            for root in roots:
+                base = root + "/"
+                level = entries.get(base + "level-init.dat")
+                script = entries.get(base + "script.dat")
+                control = entries.get(base + "control.lua")
+                if (level is not None and script is not None and control is not None
+                        and 0 < level.file_size < MAX_SAVE_BYTES
+                        and script.file_size > 0 and control.file_size > 0):
+                    return True
+    except (OSError, zipfile.BadZipFile, RuntimeError, ValueError):
+        return False
+    return False
+
+
 def _read_level_metadata(path: Path) -> dict[str, Any]:
     """Return the metadata the save's ``level.dat`` really carries.
 
@@ -304,11 +328,13 @@ class SaveManager:
                 game_version=None, mod_list=(), session_time=None,
                 play_time=None, backups=backups, problem=str(error))
         if not level:
+            native = _valid_factorio_level_archive(path)
             return SaveInfo(
                 name=path.name, path=path, size_bytes=size, modified=modified,
                 game_version=None, mod_list=(), session_time=None,
                 play_time=None, backups=backups,
-                problem="The save carries no readable level information")
+                problem=None if native else
+                "No recognizable Factorio save data was found")
         return SaveInfo(
             name=path.name, path=path, size_bytes=size, modified=modified,
             game_version=_level_version(level),

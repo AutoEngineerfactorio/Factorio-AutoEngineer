@@ -70,7 +70,10 @@ class BlueprintWorkspace(QWidget):
         root.addWidget(summary)
 
         panes = qtw.QSplitter(Qt.Horizontal)
+        panes.setObjectName("blueprintWorkspaceSplitter")
+        panes.setChildrenCollapsible(False)
         root.addWidget(panes, 1)
+        self.workspace_splitter = panes
 
         # Persistent library navigator.
         lib = qtw.QWidget()
@@ -108,6 +111,7 @@ class BlueprintWorkspace(QWidget):
         self.library_count = qtw.QLabel("Library loading...")
         self.library_count.setObjectName("muted")
         lib_layout.addWidget(self.library_count)
+        lib.setMinimumWidth(200)
         panes.addWidget(lib)
 
         # Visual layout / entity inspector. Use the proven codec widget as
@@ -125,11 +129,12 @@ class BlueprintWorkspace(QWidget):
         row.addWidget(_button("+", lambda: self.zoom(1.25)))
         center_layout.addLayout(row)
         self.studio = BlueprintStudio()
-        # In the three-pane workspace this component is the canvas only.
-        # Its standalone Library/Creator tabs remain accessible when launched
-        # separately, but must not create nested libraries in this view.
+        # The embedded Preview & Export and Create Blueprint tabs remain
+        # accessible so users can edit a transferred plan after generation.
         self.studio.tabs.setCurrentWidget(self.studio.inspector)
-        self.studio.tabs.tabBar().hide()
+        # Keep Create Blueprint and Preview & Export reachable after a
+        # Recipes-page plan is sent and automatically previewed.
+        self.studio.tabs.tabBar().show()
         self.studio.library_save_button.hide()
         self.studio.notice.hide()
         self.studio.input.hide()
@@ -146,6 +151,7 @@ class BlueprintWorkspace(QWidget):
         export_row.addWidget(_button("Clear preview", self.clear_preview))
         export_row.addStretch()
         center_layout.addLayout(export_row)
+        center.setMinimumWidth(350)
         panes.addWidget(center)
 
         # Generation workbench (uses actual catalog facts; no invented machines).
@@ -195,6 +201,7 @@ class BlueprintWorkspace(QWidget):
             "Generate custom blueprint draft", self.generate)
         controls.addWidget(self.generate_button)
         self.plan = qtw.QPlainTextEdit()
+        self.plan.setMinimumHeight(110)
         self.plan.setReadOnly(True)
         self.plan.setPlaceholderText(
             "Generated machine counts, ingredient demand and limitations.")
@@ -205,8 +212,21 @@ class BlueprintWorkspace(QWidget):
         warning.setWordWrap(True)
         warning.setObjectName("muted")
         controls.addWidget(warning)
-        panes.addWidget(panel)
-        panes.setSizes([290, 680, 355])
+        # The creation workbench has many inputs. Keep the canvas wide but
+        # let the complete control panel scroll instead of compressing labels,
+        # buttons and status into unreadable one-line rows.
+        scroll = qtw.QScrollArea()
+        scroll.setObjectName("blueprintCreateScroll")
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(qtw.QFrame.NoFrame)
+        scroll.setMinimumWidth(330)
+        scroll.setWidget(panel)
+        self.create_scroll = scroll
+        panes.addWidget(scroll)
+        panes.setStretchFactor(0, 2)
+        panes.setStretchFactor(1, 5)
+        panes.setStretchFactor(2, 3)
+        panes.setSizes([250, 740, 430])
 
         self.message = qtw.QLabel(
             "Select a saved blueprint or import one. Library persists locally.")

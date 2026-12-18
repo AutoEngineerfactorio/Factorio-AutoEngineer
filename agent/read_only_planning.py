@@ -384,7 +384,7 @@ def validate_machines(raw):
             "module_slots", "fluid_boxes", "allowed_effects",
             "allowed_module_categories", "quality_affects_module_slots",
             "crafting_speed_quality_multiplier",
-            "size", "directions",
+            "size", "directions", "placed_by",
         }
         if unknown:
             raise ValueError("Unsupported machine fields")
@@ -412,6 +412,9 @@ def validate_machines(raw):
             "crafting_speed": optional_positive(entry.get("crafting_speed")),
             "energy_usage": optional_positive(entry.get("energy_usage")),
         }
+        if "placed_by" in entry:
+            # Prototype-derived placement item, never guessed from entity ID.
+            machine["placed_by"] = bounded_name(entry["placed_by"])
         if "energy_drain" in entry:
             drain = entry["energy_drain"]
             if type(drain) not in (int, float) or not math.isfinite(drain) or drain < 0:

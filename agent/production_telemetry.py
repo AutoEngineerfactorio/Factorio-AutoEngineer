@@ -291,19 +291,23 @@ def telemetry_view_model(telemetry):
         if group["status"] != "ok":
             continue
         for row in group["series"]:
-            input_rate = _mean_recent(row["input"])
-            output_rate = _mean_recent(row["output"])
-            if output_rate >= 2 and output_rate > input_rate * 1.2 + 0.5:
+            # In Factorio's production statistics ``input`` is what the
+            # factory consumes and ``output`` is what it produces. A supply
+            # constraint is therefore a material that is consumed faster
+            # than it is produced.
+            consumed_rate = _mean_recent(row["input"])
+            produced_rate = _mean_recent(row["output"])
+            if consumed_rate >= 2 and consumed_rate > produced_rate * 1.2 + 0.5:
                 recommendations.append({
                     "severity": "candidate",
                     "title": f"Check supply for {material_type}:{row['name']}",
                     "detail": (
-                        f"Observed consumption averaged {output_rate:.2f}/min versus "
-                        f"production {input_rate:.2f}/min in the recent flow samples. "
+                        f"Observed consumption averaged {consumed_rate:.2f}/min versus "
+                        f"production {produced_rate:.2f}/min in the recent flow samples. "
                         "This is a possible upstream supply constraint, not proof of a shortage; "
                         "check inventory, external supply, and the upstream chain."
                     ),
-                    "score": output_rate - input_rate,
+                    "score": consumed_rate - produced_rate,
                 })
     if power["status"] == "ok":
         for network in power["networks"]:
@@ -370,7 +374,12 @@ def convert_flow_rate(value, interval="second"):
 
 
 def format_power(watts):
-    """Format instantaneous 60-tick/s equivalent electrical power."""
+    """Format instantaneous 60-tick/s equivalent electrical power.
+
+    The unit is chosen by magnitude: W, kW, MW or GW. The figure is the
+    per-tick joule flow multiplied by the tick rate, so it is an *estimate*
+    of the real electrical power unless the tick rate was observed.
+    """
     if not _finite_nonnegative(watts, MAX_POWER_VALUE):
         raise ValueError("Invalid power")
     for factor, label in ((1e9, "GW"), (1e6, "MW"), (1e3, "kW")):
@@ -380,12 +389,30 @@ def format_power(watts):
 
 
 def format_energy(joules):
+    """Format an amount of energy as J, kJ, MJ or GJ."""
     if not _finite_nonnegative(joules, MAX_POWER_VALUE):
         raise ValueError("Invalid energy")
     for factor, label in ((1e9, "GJ"), (1e6, "MJ"), (1e3, "kJ")):
         if joules >= factor:
             return f"{joules / factor:,.2f} {label}"
     return f"{joules:,.1f} J"
+
+
+def format_accumulator(energy, capacity):
+    """Format the stored accumulator energy and its charge percentage.
+
+    A network without an accumulator has a capacity of zero. That is an
+    **unknown** battery state, not an empty battery, so the charge is
+    reported as unknown rather than as zero percent.
+    """
+    if not _finite_nonnegative(energy, MAX_POWER_VALUE):
+        raise ValueError("Invalid accumulator energy")
+    if not _finite_nonnegative(capacity, MAX_POWER_VALUE):
+        raise ValueError("Invalid accumulator capacity")
+    if capacity <= 0:
+        return f"{format_energy(energy)} (no accumulator)"
+    fraction = max(0.0, min(1.0, energy / capacity))
+    return f"{format_energy(energy)} / {format_energy(capacity)} ({fraction:.0%})"
 
 
 def power_rate_display(network):

@@ -5,7 +5,7 @@ free of any Qt import so that it can be tested offline and reasoned about
 without a display server.
 
 It reuses the projection the Tkinter dashboard already uses
-(:func:`dashboard_view.project` and :func:`dashboard_view.map_scale`) so
+(:func:`qt_map_geometry.project` and :func:`qt_map_geometry.map_scale`) so
 that the two interfaces agree on where a world position lands on screen.
 The Tkinter dashboard keeps working as the fallback, and both map
 viewports show the same factory at the same place.

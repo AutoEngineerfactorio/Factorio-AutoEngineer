@@ -20,6 +20,11 @@ def component_command(name):
         raise ValueError("Unknown application component")
     if getattr(sys, "frozen", False):
         return [str(Path(sys.executable).with_name("AutoEngineerWorker.exe")), "--component", name]
-    script = "launcher_app.py" if name in ("dashboard", "backend_check") else name + ".py"
+    # The primary dashboard is the Qt application. Backend checks continue
+    # through the legacy worker until their service boundary is migrated.
+    if name == "dashboard":
+        return [sys.executable, "-u",
+                str(Path(__file__).with_name("qt_desktop_entry.py"))]
+    script = "qt_worker_entry.py" if name == "backend_check" else name + ".py"
     command = [sys.executable, "-u", str(Path(__file__).with_name(script))]
-    return command + ["--component", name] if name in ("dashboard", "backend_check") else command
+    return command + ["--component", name] if name == "backend_check" else command

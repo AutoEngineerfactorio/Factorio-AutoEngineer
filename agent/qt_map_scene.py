@@ -12,7 +12,7 @@ already uses. Nothing here re-implements the cartography:
   shading.
 * :mod:`dashboard_nature_layers` provides the tree, rock and cliff
   shapes.
-* :mod:`dashboard_view` provides the entity footprints and the enemy
+* :mod:`qt_map_geometry` provides the entity footprints and the enemy
   marker colour.
 
 The scene's job is to decide **what is visible** and in **what order**,
@@ -46,7 +46,7 @@ from dashboard_nature_layers import (
     tree_canopy_tiles,
     tree_shape,
 )
-from dashboard_view import enemy_marker_color, entity_screen_bounds
+from qt_map_geometry import enemy_marker_color, entity_screen_bounds
 from qt_theme import Palette
 
 #: The drawing layers, in back-to-front order.

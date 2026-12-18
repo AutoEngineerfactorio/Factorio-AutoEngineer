@@ -31,6 +31,7 @@ from typing import Any, Mapping, Sequence
 
 from production_telemetry import (
     convert_flow_rate,
+    format_accumulator,
     format_energy,
     format_power,
     power_rate_display,
@@ -57,8 +58,15 @@ SEVERITY_LABELS = {
 class FlowRow:
     """One observed material flow.
 
-    ``input`` and ``output`` are the observed per-minute rates. The
-    per-second figures are derived from them and are therefore estimates.
+    Factorio's production statistics GUI shows the **consumed** column on the
+    left and the **produced** column on the right, and the 2.1.23 archive
+    documents ``input_counts`` as the left-hand data and ``output_counts`` as
+    the right-hand data. So:
+
+    * ``input_per_minute`` is how much the factory **consumes** per minute;
+    * ``output_per_minute`` is how much the factory **produces** per minute.
+
+    The per-second figures are derived from them and are therefore estimates.
     """
 
     name: str
@@ -70,19 +78,46 @@ class FlowRow:
     partial: bool = False
 
     @property
+    def consumed_per_minute(self) -> float:
+        """The observed consumption rate, per minute."""
+        return self.input_per_minute
+
+    @property
+    def produced_per_minute(self) -> float:
+        """The observed production rate, per minute."""
+        return self.output_per_minute
+
+    @property
     def net_per_minute(self) -> float:
-        """The observed output minus the observed input, per minute."""
+        """The observed production minus the observed consumption.
+
+        A positive net means the factory makes more than it uses; a negative
+        net means it uses more than it makes, which is the direction that
+        points at a supply constraint.
+        """
         return self.output_per_minute - self.input_per_minute
 
     @property
     def imbalanced(self) -> bool:
-        """Whether the flow shows a supply gap worth reporting."""
-        return self.output_per_minute > self.input_per_minute * 1.2 + 0.5
+        """Whether the flow shows a supply gap worth reporting.
+
+        A supply constraint is a material that is consumed faster than it is
+        produced. A material that is merely overproduced is not a bottleneck
+        of the factory's inputs.
+        """
+        return self.input_per_minute > self.output_per_minute * 1.2 + 0.5
 
 
 @dataclass(frozen=True)
 class PowerRow:
-    """One observed electrical network."""
+    """One observed electrical network.
+
+    The values are the **last-tick flow** Factorio reports for the network,
+    which the 2.1.23 archive documents as being normalised **per tick**.
+    The watt figures are therefore the per-tick joule flow multiplied by the
+    tick rate the game is running at, and they are labelled as an estimate
+    whenever the tick rate is unknown.
+    """
 
     network_id: int
     generation_watts: float
@@ -113,6 +148,23 @@ class PowerRow:
         """The observed generation minus the observed consumption."""
         return self.generation_watts - self.consumption_watts
 
+    @property
+    def accumulator_charge_fraction(self) -> float | None:
+        """How full the accumulators are, or ``None`` when there are none.
+
+        A network without an accumulator reports a capacity of zero. That is
+        **not** an empty battery, it is an unknown battery state, so the
+        fraction is unknown rather than zero.
+        """
+        if self.accumulator_capacity <= 0:
+            return None
+        return max(0.0, min(1.0, self.accumulator_energy / self.accumulator_capacity))
+
+    @property
+    def is_short(self) -> bool:
+        """Whether the network could not supply its own demand."""
+        return self.consumption_satisfaction < 0.99 and self.consumption_watts > 0
+
 
 @dataclass
 class TelemetryModel:
@@ -139,6 +191,24 @@ class TelemetryModel:
     research_name: str | None = None
     research_progress: float | None = None
     pollution_amount: float | None = None
+    #: The game speed Factorio was **asked** to run at, or ``None``.
+    requested_speed: float | None = None
+    #: The speed the game **achieved**, measured from the tick delta, or
+    #: ``None``. The requested speed is never presented as the achieved one.
+    achieved_ups: float | None = None
+
+    @property
+    def ticks_per_second(self) -> float:
+        """The tick rate the power figures are scaled with.
+
+        The electric flow is per tick, so the watt figure is the per-tick
+        joule flow multiplied by the tick rate. The achieved tick rate is
+        used when it is known; otherwise the standard 60 ticks per second is
+        assumed and the figure is an estimate.
+        """
+        if self.achieved_ups is not None and self.achieved_ups > 0:
+            return self.achieved_ups
+        return 60.0
 
     @property
     def available(self) -> bool:
@@ -229,7 +299,7 @@ def _flow_rows(series: Sequence[Mapping[str, Any]], kind: str,
 
 
 def _power_rows(networks: Sequence[Mapping[str, Any]],
-                partial: bool) -> list[PowerRow]:
+                partial: bool, ticks_per_second: float = 60.0) -> list[PowerRow]:
     """Turn the observed electrical networks into the rows the table shows."""
     rows: list[PowerRow] = []
     for network in networks or []:
@@ -251,8 +321,8 @@ def _power_rows(networks: Sequence[Mapping[str, Any]],
             continue
         rows.append(PowerRow(
             network_id=network_id,
-            generation_watts=values["maximum_production"] * 60.0,
-            consumption_watts=values["maximum_consumption"] * 60.0,
+            generation_watts=values["maximum_production"] * ticks_per_second,
+            consumption_watts=values["maximum_consumption"] * ticks_per_second,
             consumption_satisfaction=values["consumption_satisfaction"],
             production_satisfaction=values["production_satisfaction"],
             accumulator_energy=values["accumulator_energy"],
@@ -326,8 +396,8 @@ def _live_flow_rows(groups: Any, kind: str,
     material and carries the two rate windows Factorio keeps.
 
     The one-minute window is the observed **per-minute** rate, and the
-    five-second window is the observed per-five-seconds count. The
-    per-second figure is derived, so it is an estimate.
+    five-second window is also an observed per-minute rate averaged over
+    five simulated seconds. The per-second figure is derived from rates.
     """
     rows: list[FlowRow] = []
     if not isinstance(groups, list):
@@ -362,7 +432,8 @@ def _live_flow_rows(groups: Any, kind: str,
     return rows
 
 
-def _live_power_rows(power: Mapping[str, Any], tick: int) -> list[PowerRow]:
+def _live_power_rows(power: Mapping[str, Any], tick: int,
+                     ticks_per_second: float = 60.0) -> list[PowerRow]:
     """Validate actual mod-command electric network samples before display."""
     if power.get("status") == "unavailable":
         return []
@@ -389,7 +460,7 @@ def _live_power_rows(power: Mapping[str, Any], tick: int) -> list[PowerRow]:
             if (value is None or not 0 <= value <= 1e18
                     or (metric_name.endswith("satisfaction") and value > 1)):
                 raise ValueError("Invalid live electrical measurement")
-    return _power_rows(rows, power["partial"])
+    return _power_rows(rows, power["partial"], ticks_per_second)
 
 
 def live_model(telemetry: Mapping[str, Any]) -> TelemetryModel:
@@ -451,6 +522,15 @@ def live_model(telemetry: Mapping[str, Any]) -> TelemetryModel:
         if amount is not None and 0 <= amount <= 1e18:
             model.pollution_amount = amount
 
+    speed = telemetry.get("speed")
+    if isinstance(speed, Mapping):
+        requested = _number(speed.get("requested"))
+        if requested is not None and 0 <= requested <= 1e6:
+            model.requested_speed = requested
+        achieved = _number(speed.get("achieved_ups"))
+        if achieved is not None and 0 < achieved <= 1e7:
+            model.achieved_ups = achieved
+
     model.flows = (
         _live_flow_rows(production.get("items"), "item", partial)
         + _live_flow_rows(production.get("fluids"), "fluid", partial)
@@ -460,7 +540,8 @@ def live_model(telemetry: Mapping[str, Any]) -> TelemetryModel:
     if isinstance(power_reason, str):
         model.reason = power_reason
     try:
-        model.networks = _live_power_rows(power, tick)
+        model.networks = _live_power_rows(power, tick,
+                                         model.ticks_per_second)
     except ValueError as exc:
         # Corrupt or mismatched power data is unknown, never zero watts.
         model.power_status = "unavailable"
@@ -572,15 +653,21 @@ def format_energy_rate(value: float) -> str:
     return format_energy(value)
 
 
-def network_display(network: PowerRow) -> dict[str, str]:
+def network_display(network: PowerRow,
+                    ticks_per_second: float = 60.0) -> dict[str, str]:
     """Return the labelled values of one electrical network.
 
     The power display comes from the verified telemetry model, so the
     Qt interface and the Tkinter dashboard agree on the wording.
+
+    The watt figures were derived from the per-tick flow with the observed
+    tick rate, so they are converted back with the same rate to keep the
+    rounding reversible and to stay correct at an accelerated tick rate.
     """
+    rate = ticks_per_second if ticks_per_second > 0 else 60.0
     rates = power_rate_display({
-        "maximum_production": network.generation_watts / 60.0,
-        "maximum_consumption": network.consumption_watts / 60.0,
+        "maximum_production": network.generation_watts / rate,
+        "maximum_consumption": network.consumption_watts / rate,
     })
     return {
         "network": f"Network {network.network_id}",
@@ -589,6 +676,8 @@ def network_display(network: PowerRow) -> dict[str, str]:
         "energy_per_second": rates["energy_per_second"],
         "satisfaction": f"{network.consumption_satisfaction:.1%}",
         "headroom": format_power(network.headroom_watts),
+        "accumulator": format_accumulator(network.accumulator_energy,
+                                           network.accumulator_capacity),
     }
 
 

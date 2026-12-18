@@ -5,7 +5,10 @@ workspaces; unsafe or unimplemented game controls are visibly locked.
 """
 from __future__ import annotations
 
+import queue
+import threading
 from importlib import import_module
+from pathlib import Path
 from typing import Any, Callable, Mapping
 
 from production_telemetry import format_power
@@ -77,9 +80,80 @@ def action(label: str, callback: Callable[[], Any] | None = None,
 class CommandCenter(w.QScrollArea):
     """Overview layout with truthful, incrementally updated status and links."""
 
-    def __init__(self, navigate: Callable[[str], Any], parent: Any = None):
+    def _poll_server(self) -> None:
+        from qt_catalog_server import is_running
+        while True:
+            try:
+                success, message = self._server_events.get_nowait()
+            except queue.Empty:
+                break
+            self._server_busy = False
+            self.server_feedback.setText(message)
+            if not success:
+                self.server_feedback.setToolTip(message)
+        active = is_running()
+        for label, button in self._server_buttons.items():
+            if label == "Join Test Server":
+                button.setEnabled(not self._server_busy and active)
+            elif label in ("Start Server", "Load Server"):
+                button.setEnabled(not self._server_busy and not active)
+            else:
+                button.setEnabled(not self._server_busy and active)
+
+    def _server_action(self, operation: str) -> None:
+        from qt_catalog_server import WORK
+        if self._server_busy:
+            return
+        selected = None
+        if operation == "load":
+            selected, _ = w.QFileDialog.getOpenFileName(
+                self, "Load isolated Factorio server save",
+                str(WORK), "Factorio saves (*.zip)")
+            if not selected:
+                return
+            path = Path(selected).resolve()
+            allowed = {WORK.resolve(), (WORK / "saves").resolve()}
+            if path.parent not in allowed:
+                self.server_feedback.setText("Only isolated catalog saves can be loaded")
+                return
+        if operation in ("stop", "restart"):
+            reply = w.QMessageBox.question(
+                self, "Confirm server action",
+                f"{operation.title()} the isolated catalog server? "
+                "The save must complete before it can stop.",
+                w.QMessageBox.Yes | w.QMessageBox.No, w.QMessageBox.No)
+            if reply != w.QMessageBox.Yes:
+                return
+        self._server_busy = True
+        self.server_feedback.setText(f"{operation.title()} in progress…")
+
+        def work() -> None:
+            from qt_catalog_server import restart_server, save_now, start_server, stop_server
+            try:
+                operations = {
+                    "start": lambda: start_server(),
+                    "load": lambda: start_server(selected),
+                    "save": save_now, "stop": stop_server,
+                    "restart": restart_server,
+                }
+                message = operations[operation]()
+                self._server_events.put((True, message))
+            except Exception as exc:
+                self._server_events.put((False, f"{operation.title()} failed: {exc}"))
+        threading.Thread(target=work, daemon=True).start()
+
+    def __init__(self, navigate: Callable[[str], Any], parent: Any = None,
+                 join_server: Callable[[], Any] | None = None,
+                 start_ai: Callable[[], Any] | None = None,
+                 stop_ai: Callable[[], Any] | None = None):
         super().__init__(parent)
         self.navigate = navigate
+        self._server_events = queue.Queue()
+        self._server_busy = False
+        self._server_buttons = {}
+        self._server_timer = qt.QTimer(self)
+        self._server_timer.timeout.connect(self._poll_server)
+        self._server_timer.start(300)
         self._telemetry_values: dict[str, str] = {}
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.NoFrame)
@@ -110,11 +184,18 @@ class CommandCenter(w.QScrollArea):
         game.addWidget(self.quick_version)
         quick_row.addLayout(game, 3)
         quick_row.addWidget(action("Settings", lambda: navigate("Settings")))
-        quick_row.addWidget(action("Start AI Supervision", role="positive", reason=(
-            "No verified AI controller is attached")), 2)
-        quick_row.addWidget(action("Stop AI", role="danger", reason=(
-            "No verified AI controller is attached")), 1)
+        # One authoritative session is owned by the Qt shell's ProfileBar.
+        # Overview controls navigate to it instead of creating a second owner.
+        self.start_supervision = action(
+            "Start Local AI", start_ai, role="positive")
+        self.stop_supervision = action(
+            "Stop AI", stop_ai, role="danger")
+        quick_row.addWidget(self.start_supervision, 2)
+        quick_row.addWidget(self.stop_supervision, 1)
         quick_body.addLayout(quick_row)
+        self.operation_status = text(
+            "Game launch/stop: use the profile bar above; AI Stop: header", "muted")
+        quick_body.addWidget(self.operation_status)
         root.addWidget(quick)
 
         middle = QGridLayout()
@@ -158,12 +239,23 @@ class CommandCenter(w.QScrollArea):
             world_metrics.addLayout(metric)
         world_body.addLayout(world_metrics)
         actions = QHBoxLayout()
-        for caption, glyph in (("Save Now", "save"), ("Load Save", "folder"),
-                               ("Restart", "refresh"), ("Stop Server", "stop")):
-            button = action(caption, role="danger" if caption == "Stop Server" else "tool")
+        commands = (
+            ("Start Server", "play", lambda: self._server_action("start")),
+            ("Load Server", "folder", lambda: self._server_action("load")),
+            ("Join Test Server", "play", join_server),
+            ("Save Now", "save", lambda: self._server_action("save")),
+            ("Restart", "refresh", lambda: self._server_action("restart")),
+            ("Stop Server", "stop", lambda: self._server_action("stop")),
+        )
+        for caption, glyph, callback in commands:
+            button = action(caption, callback,
+                            role="danger" if caption == "Stop Server" else "tool")
             button.setIcon(icon(glyph, "#c5cdd1", 18))
+            self._server_buttons[caption] = button
             actions.addWidget(button)
         world_body.addLayout(actions)
+        self.server_feedback = text("Server controls idle", "muted")
+        world_body.addWidget(self.server_feedback)
         middle.addWidget(world, 0, 0)
 
         session, session_body = section("AI Session")

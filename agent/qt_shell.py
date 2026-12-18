@@ -372,6 +372,14 @@ class ShellWindow(QMainWindow):
     observerReady = qt_core.Signal(object)
     saveCatalogReady = qt_core.Signal(object)
 
+    #: Emitted when a validated research observation arrives, or with ``None``
+    #: when the observation is gone or stale.
+    researchObservationReady = qt_core.Signal(object)
+
+    #: Emitted when a validated telemetry observation arrives, or with
+    #: ``None`` when the observation is gone, stale or broken.
+    telemetryObservationReady = qt_core.Signal(object)
+
     def __init__(self, frame: Mapping[str, Any] | None = None,
                  parent: QWidget | None = None,
                  metric_state: "MetricState | None" = None):
@@ -438,8 +446,17 @@ class ShellWindow(QMainWindow):
         self._save_catalog_busy = False
         self._save_catalog_key: tuple[str, str, str] | None = None
         self._save_catalog_pages = 0
+        self._save_catalog_live = False
         self._save_catalog_last_probe = 0.0
+        self._research_busy = False
+        self._research_last_probe = 0.0
+        self._telemetry_busy = False
+        self._telemetry_last_probe = 0.0
+        from game_speed import SpeedTracker
+        self._speed_tracker = SpeedTracker()
         self.saveCatalogReady.connect(self._apply_save_catalog)
+        self.researchObservationReady.connect(self._apply_research_observation)
+        self.telemetryObservationReady.connect(self._apply_telemetry_observation)
         from dashboard_chunk_cache import ChunkCache
         self._map_cache = ChunkCache()
         self._catalog_requested = False
@@ -485,7 +502,10 @@ class ShellWindow(QMainWindow):
         shows a placeholder that could be mistaken for real data.
         """
         if name == "Overview":
-            return CommandCenter(self.show_workspace)
+            return CommandCenter(
+                self.show_workspace,
+                join_server=self.profile_bar.join_catalog_server,
+                start_ai=self._start_local_ai, stop_ai=self._stop_local_ai)
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.setContentsMargins(16, 14, 16, 14)
@@ -582,6 +602,22 @@ class ShellWindow(QMainWindow):
     def _connect_game_data_if_available(self) -> None:
         if self._local_observer is not None:
             return
+        # A standalone graphical client has no RCON server. Its mod writes
+        # per-save catalogs/telemetry/research under the selected profile.
+        # Never require the headless test server to observe single-player.
+        manager = self.profile_bar.manager
+        identifier = manager.selected or manager.restore_selection()
+        client = manager.session_state(identifier) if identifier else None
+        if client and client.get("running"):
+            import psutil
+            try:
+                args = psutil.Process(client["pid"]).cmdline()
+            except (OSError, psutil.Error):
+                args = []
+            if "--mp-connect" not in args and "--host" not in args:
+                self.game_data_state.setText(
+                    "Game data: single-player exports (selected profile)")
+                return
         import socket
         with socket.socket() as sock:
             sock.settimeout(0.1)
@@ -675,26 +711,78 @@ class ShellWindow(QMainWindow):
     def _apply_save_catalog(self, result: object) -> None:
         """Ingest only new pages on the UI thread; keep catalog assembly local."""
         self._save_catalog_busy = False
-        if not isinstance(result, tuple) or len(result) != 5:
+        if not isinstance(result, tuple) or len(result) not in (5, 6):
             return
-        identifier, save_id, generation, total, pages = result
+        identifier, save_id, generation, total, pages = result[:5]
+        live = len(result) == 6 and result[5] is True
         manager = self.profile_bar.manager
         selected = manager.selected or manager.restore_selection()
-        if selected != identifier or not isinstance(pages, list):
+        if selected != identifier or not isinstance(pages, (list, dict)):
             return
         key = (identifier, save_id, generation)
         if self._save_catalog_key != key:
             self._save_catalog_key = key
             self._save_catalog_pages = 0
+            self._save_catalog_live = False
             self.catalog_widget().set_pager(None)
         if isinstance(pages, dict):
             self._save_catalog_pages = total
             self.catalog_widget().set_pager(None)
-            self.set_catalog(
-                pages, state="stale",
-                detail="Completed saved catalog (cached; not live)")
+            from dataclasses import replace
+
+            from qt_catalog import catalog_snapshot
+
+            snapshot = catalog_snapshot(
+                pages, state="observed" if live else "stale",
+                detail=(f"Complete live catalog: {total}/{total} pages"
+                        if live else
+                        f"Complete saved catalog: {total}/{total} pages (cached)"))
+            # All pages being present is not the same as complete coverage.
+            # Old exporter builds may mark a large modpack truncated, even
+            # though the row count balances. Never advertise those rows as
+            # an authoritative, actionable catalog.
+            rows = snapshot.recipes + snapshot.excluded
+            names = [row.get("name") for row in rows]
+            coverage_ok = bool(
+                snapshot.source_fingerprint and not snapshot.truncated
+                and snapshot.total_count == len(rows)
+                and all(isinstance(name, str) and name for name in names)
+                and len(set(names)) == len(names))
+            if coverage_ok:
+                snapshot = replace(snapshot, status="assembled")
+            else:
+                snapshot = replace(
+                    snapshot, status="partial",
+                    detail="Recipe export incomplete or truncated; new game observation required")
+            self._save_catalog_live = live
+            self.recipe_widget().set_snapshot(snapshot)
+            if snapshot.complete:
+                banner = (f"Complete live save catalog: {total}/{total} pages. "
+                          "Choose an unlocked recipe and send its plan to Blueprint Studio.")
+            elif snapshot.planning_ready:
+                banner = (
+                    f"Cached recipe catalog: {len(snapshot.recipes):,} recipes plus "
+                    f"{len(snapshot.excluded):,} exclusions accounted for. "
+                    "Send Plan is available for offline blueprint DRAFTS; "
+                    "research, routing and live construction need verification "
+                    "in the current game.")
+            elif live:
+                banner = (f"Live catalog not verified: {total}/{total} pages received; "
+                          "coverage or truncation checks failed. Reload the "
+                          "corrected AutoEngineer mod to export fresh game data.")
+            else:
+                banner = (f"Cached catalog ({total} pages) is not sufficiently "
+                          "accounted for. Refresh the game export to enable drafts.")
+            self.recipe_widget().banner.setText(banner)
+            self.research_widget().set_snapshot(snapshot)
+            self.blueprint_widget().set_catalog_snapshot(snapshot)
+            self.blueprint_workspace().set_observed_catalog(snapshot)
+            state_label = (
+                "verified live" if snapshot.complete else
+                "cached draft-ready" if snapshot.planning_ready else
+                "incomplete")
             self.game_data_state.setText(
-                f"Game data: cached save catalog ({total} pages)")
+                f"Game data: {state_label} catalog ({total} pages)")
             return
         if not pages:
             return
@@ -709,14 +797,27 @@ class ShellWindow(QMainWindow):
         complete = self._save_catalog_pages >= total and total > 0
         detail = ("Completed" if complete else "Building") + (
             f" save catalog: {self._save_catalog_pages}/{total} pages")
+        self._save_catalog_live = False
         snapshot = replace(
             snapshot, state="stale", detail=detail,
             status="ok" if complete else "partial")
         self.recipe_widget().set_snapshot(snapshot)
+        self.recipe_widget().banner.setText(
+            f"{'Complete' if complete else 'Building'} single-player catalog: "
+            f"{self._save_catalog_pages}/{total} pages observed. "
+            "Production plans require a validated complete catalog.")
         self.research_widget().set_snapshot(snapshot)
         self.blueprint_widget().set_catalog_snapshot(snapshot)
         self.blueprint_workspace().set_observed_catalog(snapshot)
         self.game_data_state.setText("Game data: " + detail)
+
+    @staticmethod
+    def _game_data_root(profile):
+        """The normal Steam profile uses the real Factorio user-data directory."""
+        if profile.identifier == "steam-2-1-24-autoengineer":
+            from pathlib import Path
+            return Path.home() / "AppData/Roaming/Factorio"
+        return profile.root
 
     def _check_singleplayer_cache(self) -> None:
         """Read a few exported pages off-thread while Factorio keeps running."""
@@ -737,7 +838,7 @@ class ShellWindow(QMainWindow):
             profile = manager.load(identifier)
         except Exception:
             return
-        root = profile.root / "script-output" / "autoengineer" / "catalog"
+        root = self._game_data_root(profile) / "script-output" / "autoengineer" / "catalog"
         current_key = self._save_catalog_key
         current_pages = self._save_catalog_pages
         session = self.profile_bar.session
@@ -745,25 +846,36 @@ class ShellWindow(QMainWindow):
         self._save_catalog_busy = True
 
         def load() -> None:
-            from qt_save_catalog_cache import read_active_pages, read_or_build_compiled
+            from qt_save_catalog_cache import (
+                live_telemetry_matches,
+                read_active_pages,
+                read_or_build_compiled,
+            )
 
             try:
+                # Read page one to obtain the declared total. max_pages=0
+                # returns total=0, which falsely marks active exports empty.
                 header = read_active_pages(
-                    root, max_pages=0, game_version=profile.game_version,
+                    root, max_pages=1, game_version=profile.game_version,
                     allow_stale=offline)
                 if header is None:
                     self.saveCatalogReady.emit(None)
                     return
                 save_id, generation, _total, _pages = header
                 same = current_key == (identifier, save_id, generation)
-                if same and current_pages >= _total and _total > 0:
-                    self.saveCatalogReady.emit(None)
-                    return
                 import json
 
                 current = json.loads(
                     (root / "current.json").read_text(encoding="utf-8"))
                 signature = current.get("mod_signature")
+                live = (isinstance(signature, str)
+                        and live_telemetry_matches(
+                            root.parent / "telemetry" / "current.json",
+                            save_id, signature))
+                if (same and current_pages >= _total and _total > 0
+                        and getattr(self, "_save_catalog_live", False) == live):
+                    self.saveCatalogReady.emit(None)
+                    return
                 if isinstance(signature, str):
                     complete = read_or_build_compiled(
                         root, profile.cache_directory / "autoengineer" / "catalog",
@@ -771,9 +883,40 @@ class ShellWindow(QMainWindow):
                         game_version=profile.game_version,
                         mod_signature=signature)
                     if complete is not None:
+                        from pathlib import Path
+
+                        from qt_catalog_inserter_ports import enrich_inserter_ports
+                        prototype_evidence = (
+                            Path(__file__).resolve().parents[1] / ".local" /
+                            "autoengineer-observations" / "inserter-prototypes.json")
+                        complete = enrich_inserter_ports(
+                            complete, signature=signature,
+                            game_version=profile.game_version,
+                            evidence=prototype_evidence)
                         self.saveCatalogReady.emit((
-                            identifier, save_id, generation, _total, complete))
+                            identifier, save_id, generation, _total, complete, live))
                         return
+                # During a rebuild, retain the most recent verified complete
+                # generation of the SAME save and mod signature.
+                if not same or current_pages < _total:
+                    previous = sorted(
+                        (entry for entry in (root / save_id).glob("g*")
+                         if entry.is_dir() and entry.name != generation
+                         and (entry / "complete.json").is_file()),
+                        key=lambda entry: entry.stat().st_mtime, reverse=True)
+                    for entry in previous[:4]:
+                        cached = read_or_build_compiled(
+                            root, profile.cache_directory / "autoengineer" / "catalog",
+                            save_id=save_id, generation=entry.name,
+                            game_version=profile.game_version,
+                            mod_signature=signature or "")
+                        if cached is not None:
+                            if current_key != (identifier, save_id, entry.name):
+                                self.saveCatalogReady.emit((
+                                    identifier, save_id, entry.name, _total, cached, False))
+                            else:
+                                self.saveCatalogReady.emit(None)
+                            return
                 result = read_active_pages(
                     root, after_page=current_pages if same else 0,
                     max_pages=16, game_version=profile.game_version,
@@ -783,16 +926,220 @@ class ShellWindow(QMainWindow):
                     return
                 _, _, total, pages = result
                 self.saveCatalogReady.emit(
-                    (identifier, save_id, generation, total, pages))
+                    (identifier, save_id, generation, total, pages, False))
             except Exception:
                 self.saveCatalogReady.emit(None)
 
         threading.Thread(target=load, daemon=True,
                          name="ae-save-catalog-loader").start()
 
+    def _check_singleplayer_telemetry(self) -> None:
+        """Read the single-player telemetry document off the UI thread.
+
+        The read and the JSON parse happen on a worker thread, so a large
+        document never freezes the interface. The document is **independent**
+        of the recipe catalog: a factory that is producing while the catalog
+        is still being generated must still show its production, so the
+        catalog marker is not a precondition.
+
+        Only one worker runs at a time, so the probes never overlap.
+        """
+        import threading
+        import time
+
+        if self._bridge is not None or self._telemetry_busy:
+            return
+        now = time.monotonic()
+        if now - self._telemetry_last_probe < 2.0:
+            return
+        self._telemetry_last_probe = now
+        manager = self.profile_bar.manager
+        identifier = manager.selected or manager.restore_selection()
+        if not identifier:
+            return
+        try:
+            profile = manager.load(identifier)
+        except Exception:
+            return
+        self._telemetry_busy = True
+
+        def load() -> None:
+            from telemetry_observation import (
+                TelemetryObservationError,
+                load_telemetry_observation,
+            )
+
+            try:
+                observation = load_telemetry_observation(self._game_data_root(profile))
+            except TelemetryObservationError:
+                # A missing, stale or broken document is reported, so the
+                # dashboard can say that the observation is unavailable
+                # instead of keeping a stale reading on screen.
+                self.telemetryObservationReady.emit(None)
+                return
+            except Exception:
+                self.telemetryObservationReady.emit(None)
+                return
+            finally:
+                self._telemetry_busy = False
+            self.telemetryObservationReady.emit(observation)
+
+        threading.Thread(target=load, daemon=True,
+                         name="ae-telemetry-loader").start()
+
+    def _apply_telemetry_observation(self, observation) -> None:
+        """Show a validated telemetry observation in the telemetry workspaces."""
+        if observation is None:
+            self.set_telemetry(None)
+            return
+        sample = observation.sample
+        tick = sample.get("tick")
+        if (getattr(self, "_singleplayer_telemetry_tick", None) == tick
+                and tick is not None):
+            # The same sample is not shown twice.
+            return
+        self._singleplayer_telemetry_tick = tick
+        # The client measures the achieved speed: the game reports the
+        # requested one, and the tick delta over the client's own wall clock
+        # gives what the game actually achieved.
+        speed = sample.get("speed")
+        requested = speed.get("requested") if isinstance(speed, dict) else None
+        self._speed_tracker.observe(tick, requested=requested)
+        payload = dict(sample)
+        payload["speed"] = {
+            "requested": requested,
+            "achieved_ups": self._speed_tracker.achieved,
+        }
+        self.set_telemetry(payload, age_seconds=observation.age_seconds)
+
+    def _check_singleplayer_research(self) -> None:
+        """Read only a fresh, matching single-player research observation.
+
+        The research document is read off the UI thread because a large
+        modpack observes more than a thousand technologies. A document that
+        does not match the profile's catalog marker, or that is older than
+        the freshness bound, is refused rather than shown as live.
+        """
+        import threading
+        import time
+
+        if self._bridge is not None or self._research_busy:
+            return
+        now = time.monotonic()
+        if now - self._research_last_probe < 8:
+            return
+        self._research_last_probe = now
+        manager = self.profile_bar.manager
+        identifier = manager.selected or manager.restore_selection()
+        if not identifier:
+            return
+        try:
+            profile = manager.load(identifier)
+        except Exception:
+            return
+        self._research_busy = True
+
+        def load() -> None:
+            from research_observation import (
+                ResearchObservationError,
+                load_research_observation,
+            )
+
+            try:
+                observation = load_research_observation(
+                    self._game_data_root(profile), require_marker=False)
+            except (ResearchObservationError, OSError, ValueError):
+                self.researchObservationReady.emit(None)
+                return
+            except Exception:
+                self.researchObservationReady.emit(None)
+                return
+            self.researchObservationReady.emit(observation)
+
+        threading.Thread(target=load, daemon=True,
+                         name="ae-research-loader").start()
+
+    def _apply_research_observation(self, observation) -> None:
+        """Show a validated research observation in the research workspace."""
+        # The loader finished on the UI thread, so the busy flag is released
+        # here. Resetting it on the worker would race with the next probe.
+        self._research_busy = False
+        try:
+            widget = self.research_widget()
+        except KeyError:
+            return
+        if observation is None:
+            widget.clear_observation(
+                "No fresh research observation for the selected profile.")
+            return
+        widget.set_observation(observation)
+
+    def _show_helper_connection_reason(self, identifier: str | None) -> None:
+        """Explain why no single-player catalog exists; never invent rows."""
+        if not identifier or self._save_catalog_key is not None:
+            return
+        try:
+            profile = self.profile_bar.manager.load(identifier)
+            path = self._game_data_root(profile) / "script-output" / "autoengineer" / "catalog"
+            marker = path / "current.json"
+            if marker.is_file():
+                import json
+                import time
+
+                data = json.loads(marker.read_text(encoding="utf-8"))
+                generation = data.get("generation")
+                save_id = data.get("save_id")
+                age = time.time() - marker.stat().st_mtime
+                if isinstance(save_id, str) and type(generation) is int:
+                    folder = path / save_id / f"g{generation}"
+                    page_files = list(folder.glob("page-*.json"))
+                    count = len(page_files)
+                    completed = (folder / "complete.json").is_file()
+                    latest = max((f.stat().st_mtime for f in page_files),
+                                 default=marker.stat().st_mtime)
+                    stalled = not completed and time.time() - latest > 30
+                    if completed:
+                        message = ("Catalog export complete; validating pages and "
+                                   "loading the recipe cache.")
+                    elif stalled:
+                        message = (f"Recipe export stalled at {count} pages "
+                                   f"(generation {generation}); no page for over "
+                                   "30 seconds. Check Factorio log/export status.")
+                    else:
+                        message = (f"Recipe export in progress: {count} pages "
+                                   f"written (generation {generation}). "
+                                   "Verified recipes remain browsable.")
+                    if age > 30:
+                        message = ("No fresh Factorio catalog heartbeat; "
+                                   "last export: " + message)
+                    self.recipe_widget().banner.setText(message)
+                    return
+            log = self._game_data_root(profile) / "factorio-current.log"
+            with log.open("rb") as source:
+                source.seek(0, 2)
+                source.seek(max(0, source.tell() - 16000))
+                tail = source.read().decode("utf-8", "replace")
+            if "ClientMultiplayerManager" in tail and "to(InGame)" in tail:
+                message = ("Multiplayer session detected: single-player catalog export "
+                           "is disabled. Load a local single-player save to use "
+                           "the default AI Helper catalog.")
+            else:
+                message = ("Waiting for a single-player world and its AutoEngineer "
+                           "catalog export. Verify the mod is enabled in this profile.")
+            self.recipe_widget().banner.setText(message)
+        except (OSError, ValueError):
+            return
+
     def _refresh_game_and_ai(self) -> None:
         self.profile_bar.reload()
+        selected = (self.profile_bar.manager.selected
+                    or self.profile_bar.manager.restore_selection())
+        if selected:
+            self.blueprint_widget().factorio_profile = selected
         self._check_singleplayer_cache()
+        self._show_helper_connection_reason(selected)
+        self._check_singleplayer_telemetry()
+        self._check_singleplayer_research()
         self._update_top_header()
         if self.profile_bar.session is not None and self.profile_bar.session.state().running:
             self._connect_game_data_if_available()
@@ -820,13 +1167,11 @@ class ShellWindow(QMainWindow):
             self._ai_process = None
             process.deleteLater()
             return
-        session = self.profile_bar.session
-        if session is None or not session.state().running:
-            process.terminate()
-            self._ai_process = None
+        # A manually started local inference model is independent of the
+        # client/server lifecycle. Only Stop AI explicitly terminates it.
 
     def _start_local_ai(self) -> None:
-        """Start the local inference service for an owned game launch.
+        """Start the local inference service on explicit user request.
 
         This does not claim that recipe observation or autonomy is connected.
         Never replace a service already using the configured port.
@@ -837,6 +1182,8 @@ class ShellWindow(QMainWindow):
         exe = Path(r"D:\AI\Factorio-AutoEngineer\llama.cpp\llama-server.exe")
         model = Path(r"D:\AI\Factorio-AutoEngineer\models\FrogNano-4B-2609-Q4_K_M.gguf")
         if self._ai_process is not None and self._ai_process.state() != qt_core.QProcess.NotRunning:
+            self.command_center().operation_status.setText(
+                "Local AI process already running; checking endpoint.")
             return
         if not exe.is_file() or not model.is_file():
             self.profile_bar.feedback.setText("Game started; local AI files are missing.")
@@ -844,8 +1191,14 @@ class ShellWindow(QMainWindow):
         with socket.socket() as probe:
             probe.settimeout(0.15)
             if probe.connect_ex(("127.0.0.1", 8080)) == 0:
-                self.profile_bar.feedback.setText(
-                    "Game started; AI endpoint already occupied (not verified).")
+                from local_ai_health import healthy_local_ai
+                healthy = healthy_local_ai()
+                message = ("Local AI ready at 127.0.0.1:8080 (existing endpoint)"
+                           if healthy else
+                           "Port 8080 occupied; AI health could not be verified")
+                self.profile_bar.feedback.setText(message)
+                self.command_center().operation_status.setText(message)
+                self._update_top_header()
                 return
         process = qt_core.QProcess(self)
         process.setProgram(str(exe))
@@ -869,6 +1222,8 @@ class ShellWindow(QMainWindow):
         self.stop_ai_button.setEnabled(True)
         self.profile_bar.feedback.setText(
             "Game started; local AI launching (readiness not yet verified).")
+        self.command_center().operation_status.setText(
+            "FrogNano model launched; initializing endpoint at 127.0.0.1:8080")
         self._update_top_header()
 
     def selected_profile_label(self) -> str:
@@ -888,7 +1243,7 @@ class ShellWindow(QMainWindow):
         except Exception:
             return ""
         version = profile.game_version or "unknown"
-        return f"{profile.name} • Factorio {version}"
+        return f"{profile.name} â€¢ Factorio {version}"
 
     def request_visible_map(self, *_args: Any) -> None:
         """Ask only for visible chunks when the user opens or moves the map."""
@@ -1309,11 +1664,23 @@ class ShellWindow(QMainWindow):
         """Open the generator with the R06 plan and actual observed machine."""
         workspace = self.blueprint_workspace()
         studio = workspace.studio
-        studio.designer.load_plan(plan)
+        if not studio.designer.load_plan(plan):
+            self.recipe_widget().limitations.setText(
+                "Blueprint handoff failed: " + studio.designer.status.text())
+            return
         self.show_workspace("Blueprint Studio")
-        studio.tabs.setCurrentWidget(studio.designer)
-        workspace._message("R06 production plan sent to blueprint creator. "
-                           "The generated layout is a draft, not a connected factory.")
+        # Build the validated draft immediately so Send Plan has a visible
+        # result and an exportable exchange string, not just selected fields.
+        # BlueprintStudio.show_generated selects Preview & Export on success.
+        generated = studio.designer.generate()
+        if generated is None:
+            studio.tabs.setCurrentWidget(studio.designer)
+            workspace._message("Plan transferred, but blueprint generation failed: "
+                               + studio.designer.status.text())
+        else:
+            workspace._message(
+                "AI Helper blueprint ready in Preview & Export. "
+                "Use Create Blueprint to edit the draft; game placement is separate.")
 
     def request_catalog_refresh(self) -> bool:
         """Ask the observer for the first page of the observed catalog.

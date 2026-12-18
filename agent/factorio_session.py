@@ -133,10 +133,15 @@ class GameSession:
         except ImportError:  # pragma: no cover - depends on the environment
             return []
         found: list[int] = []
-        for process in psutil.process_iter(["pid", "name"]):
+        for process in psutil.process_iter(["pid", "name", "cmdline"]):
             try:
-                if (process.info.get("name") or "").lower() == FACTORIO_PROCESS_NAME:
-                    found.append(int(process.info["pid"]))
+                if (process.info.get("name") or "").lower() != FACTORIO_PROCESS_NAME:
+                    continue
+                # A dedicated server is not a graphical game client.
+                args = process.info.get("cmdline") or []
+                if "--start-server" in args or "--start-server-load-scenario" in args:
+                    continue
+                found.append(int(process.info["pid"]))
             except Exception:
                 # A process that exits while it is inspected is simply not
                 # a running instance.
@@ -189,6 +194,11 @@ class GameSession:
             raise SessionError(
                 "The Factorio executable of this profile is missing")
         arguments = [str(executable)]
+        # This Steam profile launches the normal game with its user's mods.
+        if self.profile.identifier == "steam-2-1-24-autoengineer":
+            if load_save is not None:
+                raise SessionError("Choose your existing save inside Factorio")
+            return arguments
         configuration = self.profile.config_directory / "config.ini"
         if not configuration.is_file():
             try:
@@ -258,6 +268,8 @@ class GameSession:
                 "The game process did not report itself; see the diagnostic log")
             self.status("game", self.last_error)
             raise SessionError(self.last_error)
+        # Only an explicitly loaded save has a verifiable on-disk target.
+        self._loaded_save = load_save.resolve() if load_save is not None else None
         self.status("game", "Running")
         return self.state()
 
@@ -317,16 +329,47 @@ class GameSession:
         return self.state()
 
     def request_save(self) -> bool:
-        """Ask the running game to save.
+        """Require an actual stable ZIP write before allowing an owned stop.
 
-        The request goes to the registered mod command, never to console
-        Lua. A game that does not answer is not saved, and the caller is
-        told so.
+        The registered command only promises an asynchronous request. A
+        missing/unknown active save path fails closed, rather than risking
+        unsaved gameplay. This path is for explicitly loaded profile saves.
         """
+        import zipfile
+
         if not self.owned_alive():
             return False
+        target = getattr(self, "_loaded_save", None)
+        if target is None or not target.is_file():
+            self.last_error = "No verified active save path; save manually"
+            return False
+        try:
+            prior = target.stat()
+        except OSError:
+            return False
         response = self.send_registered_command("/autoengineer-save")
-        return bool(response and response.get("status") == "ok")
+        if not response or response.get("status") != "requested":
+            return False
+        deadline = time.monotonic() + 45
+        last_signature = None
+        stability = 0
+        while time.monotonic() < deadline:
+            if not self.owned_alive():
+                return False
+            try:
+                current = target.stat()
+                signature = (current.st_mtime_ns, current.st_size)
+                if (current.st_mtime_ns > prior.st_mtime_ns
+                        and current.st_size > 1024 and zipfile.is_zipfile(target)):
+                    stability = stability + 1 if last_signature == signature else 1
+                    if stability >= 2:
+                        return True
+                    last_signature = signature
+            except OSError:
+                stability = 0
+            time.sleep(0.5)
+        self.last_error = "Save not confirmed on disk; game was left running"
+        return False
 
     def send_registered_command(self, command: str) -> dict[str, Any] | None:
         """Send one registered mod command and return its JSON answer.

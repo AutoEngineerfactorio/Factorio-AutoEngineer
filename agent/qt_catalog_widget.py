@@ -170,6 +170,26 @@ def _fluid_boxes_text(machine: Mapping[str, Any]) -> str:
     return ", ".join(rendered) if rendered else "—"
 
 
+def unlocked_machines(snapshot: CatalogSnapshot) -> tuple[Mapping[str, Any], ...]:
+    """Require a known placement item produced by an enabled building recipe.
+
+    The game can name the item and its placed machine differently. Missing
+    mappings remain unknown and must not be treated as buildable.
+    """
+    produced = {
+        part.get("name")
+        for recipe in snapshot.recipes
+        if recipe.get("enabled") is True and recipe.get("hidden") is not True
+        for part in (recipe.get("products") or ())
+        if isinstance(part, Mapping) and part.get("type", "item") == "item"
+    }
+    return tuple(
+        machine for machine in snapshot.machines
+        if isinstance(machine.get("placed_by"), str)
+        and machine["placed_by"] in produced
+    )
+
+
 def _machine_row(machine: Mapping[str, Any]) -> tuple[str, ...]:
     """Return the display row of one observed machine prototype."""
     return (
@@ -192,6 +212,7 @@ class CatalogWidget(QWidget):
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
         self._snapshot: CatalogSnapshot | None = None
+        self.unlocked_only = False
         self._filtered_recipes: tuple[Mapping[str, Any], ...] = ()
         self._assembly: CatalogAssembly | None = None
         self._pager: CatalogPager | None = None
@@ -324,7 +345,8 @@ class CatalogWidget(QWidget):
         self._snapshot = snapshot
         self._refresh_recipes()
         if previous is None or previous.machines != snapshot.machines:
-            self._fill_machines(snapshot.machines)
+            self._fill_machines(
+            unlocked_machines(snapshot) if self.unlocked_only else snapshot.machines)
         if previous is None or previous.research != snapshot.research:
             self._fill_research(snapshot.research)
 
@@ -393,13 +415,15 @@ class CatalogWidget(QWidget):
             self._update_counts()
             self.load_more_button.setEnabled(False)
             return
+        # Recipe availability is authoritative for the current force/save.
+        # Missing or ambiguous unlock status must never appear as unlocked.
+        unlocked = (tuple(
+            recipe for recipe in snapshot.recipes
+            if recipe.get("enabled") is True and recipe.get("hidden") is not True
+        ) if self.unlocked_only else snapshot.recipes)
         query = self.search.text().strip().casefold()
-        if query:
-            rows = tuple(
-                recipe for recipe in snapshot.recipes if query in _recipe_search_text(recipe)
-            )
-        else:
-            rows = snapshot.recipes
+        rows = tuple(recipe for recipe in unlocked
+                     if not query or query in _recipe_search_text(recipe))
         self._filtered_recipes = rows
         visible = rows[:MAX_VISIBLE_ROWS]
         if visible != getattr(self, "_rendered_recipes", None):
@@ -411,6 +435,12 @@ class CatalogWidget(QWidget):
             self._rendered_recipes = visible
             del blocker
         self._update_counts()
+        if self.unlocked_only:
+            self.counts.setText(
+                f"{len(unlocked)} unlocked recipes loaded"
+                + (f" | {len(rows)} matching" if query else "")
+                + (f" | {snapshot.total_count} total prototypes"
+                   if snapshot.total_count is not None else ""))
         self.load_more_button.setEnabled(self.more_pages_available())
         if len(rows) > MAX_VISIBLE_ROWS:
             self.status.setText(

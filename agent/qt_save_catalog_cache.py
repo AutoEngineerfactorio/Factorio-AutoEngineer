@@ -1,12 +1,36 @@
-﻿"""Read and validate a completed, per-save Factorio catalog export."""
+"""Read and validate a completed, per-save Factorio catalog export."""
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
 MAX_PAGE_BYTES = 4_000_000
 MAX_PAGES = 10000
+
+
+def live_telemetry_matches(path: Path, save_id: str, mod_signature: str,
+                           max_age_seconds: float = 15.0) -> bool:
+    """Fresh single-player observation is required to promote cached to live.
+
+    A complete historical catalog is still useful for browsing, but must not
+    authorize gameplay-ready plans after the game exits or changes saves.
+    """
+    try:
+        stat = path.stat()
+        age = time.time() - stat.st_mtime
+        if not -2.0 <= age <= max_age_seconds or stat.st_size > 4_000_000:
+            return False
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        sample = doc.get("sample") if isinstance(doc, dict) else None
+        return bool(doc.get("save_id") == save_id
+                    and doc.get("mod_signature") == mod_signature
+                    and isinstance(sample, dict)
+                    and sample.get("status") == "ok"
+                    and type(sample.get("tick")) is int)
+    except (OSError, UnicodeError, ValueError, TypeError):
+        return False
 
 
 def read_save_catalog(directory: Path, *, expected_save_id: str | None = None,
