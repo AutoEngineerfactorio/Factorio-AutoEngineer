@@ -1,7 +1,7 @@
 """Sync the versioned mod source into the local staging directory.
 
 The live test profiles load the mod from
-``.local/mod-test-mods/2.1.23/autoengineer-input_2.1.23``. The offline
+``.local/mod-test-mods/2.1.25/autoengineer-input_2.1.25``. The offline
 regression test ``tests/test_mod_stage_consistency.py`` asserts that the
 staged copy is byte-identical to the source, so every source change has
 to be staged before a live run.
@@ -23,19 +23,20 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "factorio-mod" / "autoengineer-input_2.1.23"
-STAGED = ROOT / ".local" / "mod-test-mods" / "2.1.23" / "autoengineer-input_2.1.23"
+SOURCE = ROOT / "factorio-mod" / "autoengineer-input_2.1.25"
+STAGED = ROOT / ".local" / "mod-test-mods" / "2.1.25" / "autoengineer-input_2.1.25"
 
 #: The second active profile: the isolated installation's own portable mods
 #: directory, which serves the Vanilla + Space Age profile.
 VANILLA_PROFILE = Path(
-    r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22\mods"
-) / "autoengineer-input_2.1.23"
+    r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25\mods"
+) / "autoengineer-input_2.1.25"
 
 #: Every directory the mod has to be staged into. Both are the two active
-#: 2.1.23 test profiles documented in
+#: 2.1.25 test profiles documented in
 #: ``memory/FACTORIO_TEST_PROFILE_ROUTING.md``.
-STAGE_TARGETS = (STAGED, VANILLA_PROFILE)
+STAGE_TARGETS = (STAGED,) + (
+    (VANILLA_PROFILE,) if VANILLA_PROFILE.parent.is_dir() else ())
 
 #: The backup files the isolated environment keeps. They are not source
 #: files and they are never removed by the sync.

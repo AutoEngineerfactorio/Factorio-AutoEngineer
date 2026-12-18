@@ -49,7 +49,7 @@ class ChunkGuardTests(unittest.TestCase):
                 safe_file(self.root, path)
 
     def test_factorio_mod_source_allowed_but_not_unsafe_paths(self):
-        name = "factorio-mod/autoengineer-input_2.1.23/control.lua"
+        name = "factorio-mod/autoengineer-input_2.1.25/control.lua"
         self.assertEqual(safe_file(self.root, name), self.root / name)
         with self.assertRaises(ChunkError):
             safe_file(self.root, "factorio-mod/../../secret.lua")
@@ -70,7 +70,7 @@ class ChunkGuardTests(unittest.TestCase):
                           "agent/dispatch_boundary.py", "agent/rcon_client.py",
                           "memory/chunk_guard.py", ".roo/rules/12-minimax-provider.md",
                           "docs/ZOO_CODE_TASK_PROTOCOL.md",
-                          "factorio-mod/autoengineer-input_2.1.23/control.lua"):
+                          "factorio-mod/autoengineer-input_2.1.25/control.lua"):
             self.assertEqual(chunk_limits(ordinary + [sensitive], "minimax"), (2, 500))
         with self.assertRaises(ChunkError):
             chunk_limits(ordinary, "untrusted-profile")

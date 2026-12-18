@@ -2,7 +2,7 @@
 
 Safety contract enforced by this module:
   * Starts ONLY the disposable isolated 2.1.23 profile in
-    .local/live-pillow-2.1.23 (never the launcher profile).
+    .local/live-pillow-2.1.25 (never the launcher profile).
   * Copies the disposable save to a per-run evidence file; the launcher
     profile save is opened read-only and its digest is compared afterwards.
   * Uses an ephemeral random RCON password that is discarded at exit.
@@ -10,7 +10,7 @@ Safety contract enforced by this module:
   * Never calls walk_to_position / autoengineer_operation / arm / renew.
   * Stops only the server process this harness started.
 
-Evidence is written to .local/live-pillow-2.1.23/evidence/ as JSON.
+Evidence is written to .local/live-pillow-2.1.25/evidence/ as JSON.
 """
 import argparse
 import asyncio
@@ -30,7 +30,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 ROOT = Path(r"D:\AI\Factorio-AutoEngineer-Source")
-BASE = ROOT / ".local" / "live-pillow-2.1.23"
+BASE = ROOT / ".local" / "live-pillow-2.1.25"
 EVIDENCE = BASE / "evidence"
 
 # The fixed policy-v8 boundary: exactly twelve registered tools.
@@ -440,11 +440,11 @@ def main():
             return 4
         text = log_path.read_text(encoding="utf-8", errors="replace")
         report["mods_loaded"] = {
-            "base_2.1.23": "Loading mod base 2.1.23" in text,
-            "space-age_2.1.23": "Loading mod space-age 2.1.23" in text,
-            "quality_2.1.23": "Loading mod quality 2.1.23" in text,
-            "elevated-rails_2.1.23": "Loading mod elevated-rails 2.1.23" in text,
-            "autoengineer-input_2.1.23": "Loading mod autoengineer-input 2.1.23" in text,
+            "base_2.1.25": "Loading mod base 2.1.25" in text,
+            "space-age_2.1.25": "Loading mod space-age 2.1.25" in text,
+            "quality_2.1.25": "Loading mod quality 2.1.25" in text,
+            "elevated-rails_2.1.25": "Loading mod elevated-rails 2.1.25" in text,
+            "autoengineer-input_2.1.25": "Loading mod autoengineer-input 2.1.25" in text,
         }
         report["server_log_errors"] = [
             line[:200] for line in text.splitlines()

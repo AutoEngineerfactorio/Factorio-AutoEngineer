@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class BoundCatalogSpeedTests(unittest.TestCase):
     def test_active_catalog_uses_bound_method(self):
-        source = (ROOT / "factorio-mod/autoengineer-input_2.1.23/observation_capabilities.lua").read_text(encoding="utf-8")
+        source = (ROOT / "factorio-mod/autoengineer-input_2.1.25/observation_capabilities.lua").read_text(encoding="utf-8")
         start = source.index("local machines, machines_truncated = {}, false")
         end = source.index("catalog_status.fingerprint_nodes", start)
         runtime = MOCK_RUNTIME.replace("function(self, quality)",

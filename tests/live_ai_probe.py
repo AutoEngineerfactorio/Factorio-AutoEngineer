@@ -58,7 +58,7 @@ def run(port: int, password: str, work: Path) -> dict:
                     "inference_ups_average": None, "model_peak_rss_mb": None,
                     "model_pid": None, "inference_seconds": None,
                     "samples": 0}
-    profile_path = ROOT / ".local/launcher-profiles/2.1.23/launcher.local.json"
+    profile_path = ROOT / ".local/launcher-profiles/2.1.25/launcher.local.json"
     profile = json.loads(profile_path.read_text(encoding="utf-8-sig"))
     exe = Path(profile["llama_exe"])
     model = Path(profile["model_file"])

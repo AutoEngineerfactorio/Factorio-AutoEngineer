@@ -16,6 +16,10 @@ from pathlib import Path
 from blueprint_document import decode, describe
 from blueprint_encoder import encode_document
 
+# Private, gitignored home for everything the user saves as a blueprint.
+BLUEPRINTS_HOME = Path(__file__).resolve().parents[1] / "blueprints"
+EXPORTS_HOME = BLUEPRINTS_HOME / "exports"
+
 MAX_RECORDS = 500
 MAX_NAME = 96
 MAX_MANIFEST_BYTES = 256000

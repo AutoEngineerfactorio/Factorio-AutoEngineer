@@ -24,7 +24,7 @@ def factorio_data_root() -> Path:
     override = os.environ.get("AUTOENGINEER_FACTORIO_DATA")
     if override:
         return Path(override)
-    return Path(r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22\data")
+    return Path(r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25\data")
 
 
 def factorio_mods_root() -> Path:
@@ -32,7 +32,7 @@ def factorio_mods_root() -> Path:
     override = os.environ.get("AUTOENGINEER_FACTORIO_MODS")
     if override:
         return Path(override)
-    return Path(r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22\mods")
+    return Path(r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25\mods")
 
 
 def enabled_mod_names(mods_root: Path) -> tuple[str, ...]:

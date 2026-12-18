@@ -26,10 +26,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.23"
+PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.25"
 CONFIG = PROFILE / "config.ini"
 SAVE = PROFILE / "data" / "saves" / "autoengineer-test.zip"
-OUTPUT = ROOT / ".local" / "live-pillow-2.1.23" / "evidence" / "r08d-decorative-live.json"
+OUTPUT = ROOT / ".local" / "live-pillow-2.1.25" / "evidence" / "r08d-decorative-live.json"
 
 SERVERDATA_EXECCOMMAND = 2
 SERVERDATA_AUTH_RESPONSE = 2

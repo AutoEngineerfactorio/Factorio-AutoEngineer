@@ -472,7 +472,7 @@ class PinnedApiTests(unittest.TestCase):
     """The names the adapter uses must exist in the pinned 2.1.23 archive."""
 
     def setUp(self):
-        self.api_path = (ROOT / ".local" / "factorio-api-offline" / "2.1.23"
+        self.api_path = (ROOT / ".local" / "factorio-api-offline" / "2.1.25"
                          / "files" / "runtime-api.json")
         if not self.api_path.is_file():
             self.skipTest("the pinned 2.1.23 API archive is not present")

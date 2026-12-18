@@ -28,7 +28,7 @@ class MachineAccessorTests(unittest.TestCase):
             return 0.75
           end}, {__index=function(_,key) error('undeclared member '..key) end})}}
         """)
-        lua.execute((ROOT / "factorio-mod/autoengineer-input_2.1.23/observation_catalog.lua")
+        lua.execute((ROOT / "factorio-mod/autoengineer-input_2.1.25/observation_catalog.lua")
                     .read_text(encoding="utf-8"))
         row = cast(Any, lua.eval("package.loaded.observation.HANDLERS.machines({}).rows[1]"))
         self.assertEqual(row["energy_usage"], 150000)

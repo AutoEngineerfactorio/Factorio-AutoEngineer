@@ -37,10 +37,10 @@ from mcp import ClientSession, StdioServerParameters  # noqa: E402
 from mcp.client.stdio import stdio_client  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
-PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.23"
+PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.25"
 CONFIG = PROFILE / "config.ini"
 SAVE = PROFILE / "data" / "saves" / "autoengineer-test.zip"
-DLL = ROOT / ".local" / "live-pillow-2.1.23" / "backend-patched-2.1.23" / "FactorioMCP.dll"
+DLL = ROOT / ".local" / "live-pillow-2.1.25" / "backend-patched-2.1.23" / "FactorioMCP.dll"
 SCRATCH = ROOT / ".local" / "scratch"
 GAME_PNG = SCRATCH / "r08c_factorio_window.png"
 DASH_PNG = SCRATCH / "r08c_dashboard_map.png"
@@ -98,7 +98,7 @@ def backend_params(host: str, port: int, password: str) -> StdioServerParameters
         "Logging__LogLevel__Default": "None",
         "Logging__LogLevel__Microsoft": "None",
     })
-    runtime = ROOT / ".local" / "live-pillow-2.1.23" / "backend-runtime"
+    runtime = ROOT / ".local" / "live-pillow-2.1.25" / "backend-runtime"
     runtime.mkdir(parents=True, exist_ok=True)
     return StdioServerParameters(command="dotnet", args=[str(DLL)], env=env, cwd=str(runtime))
 

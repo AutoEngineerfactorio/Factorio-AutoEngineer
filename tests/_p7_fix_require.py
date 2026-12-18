@@ -20,7 +20,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-MOD = ROOT / "factorio-mod" / "autoengineer-input_2.1.23"
+MOD = ROOT / "factorio-mod" / "autoengineer-input_2.1.25"
 OUT = ROOT / "memory" / "_p7_require_fix.txt"
 
 PATTERN = re.compile(r'require\("__modname__(?:/|\.)([A-Za-z0-9_]+)"\)')

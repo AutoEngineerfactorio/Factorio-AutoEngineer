@@ -27,7 +27,7 @@ from catalog_assembly import (  # noqa: E402
     assemble_catalog,
 )
 
-BASE = ROOT / ".local" / "live-pillow-2.1.23"
+BASE = ROOT / ".local" / "live-pillow-2.1.25"
 EVIDENCE = BASE / "evidence"
 BACKEND = BASE / "backend-patched-2.1.23" / "FactorioMCP.dll"
 

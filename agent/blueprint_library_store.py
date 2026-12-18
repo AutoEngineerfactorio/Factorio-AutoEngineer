@@ -17,10 +17,11 @@ from typing import Any
 
 from blueprint_document import decode, describe
 from blueprint_encoder import encode_document
+from blueprint_library import BLUEPRINTS_HOME
 
 # Separate experimental standalone inspector storage. The actual three-pane
-# BlueprintWorkspace owns .local/blueprint-library with another index schema.
-DEFAULT_ROOT = Path(__file__).resolve().parents[1] / ".local" / "blueprint-studio-scratch"
+# BlueprintWorkspace owns blueprints/library with another index schema.
+DEFAULT_ROOT = BLUEPRINTS_HOME / "studio-scratch"
 MAX_LIBRARY_ENTRIES = 2000
 DEFAULT_VERSION = (2 << 48) | (1 << 32) | (23 << 16)
 

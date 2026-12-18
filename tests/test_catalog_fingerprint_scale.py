@@ -11,7 +11,7 @@ except ImportError:
     raise unittest.SkipTest("lupa unavailable")
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "factorio-mod/autoengineer-input_2.1.23/observation_capabilities.lua"
+SOURCE = ROOT / "factorio-mod/autoengineer-input_2.1.25/observation_capabilities.lua"
 
 
 def catalog(count, *, invalid_amount=False):

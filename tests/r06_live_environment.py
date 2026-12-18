@@ -50,16 +50,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = ROOT / ".local" / "live-pillow-2.1.23"
+BASE = ROOT / ".local" / "live-pillow-2.1.25"
 
 #: The isolated 2.1.23 executable. The directory is still named
 #: ``Factorio_2.1.22``; the version is read from the binary, never the name.
-EXE = Path(r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22\bin\x64\factorio.exe")
+EXE = Path(r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25\bin\x64\factorio.exe")
 
 #: The persistent, authenticated launcher profile. Its ``player-data.json``
 #: carries a valid ``service-token`` and is the source of the seeded client
 #: authentication state.
-LAUNCHER_PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.23"
+LAUNCHER_PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.25"
 
 #: The persistent client profile. Unlike the old per-run directory this is
 #: **not** deleted at the end of a run, so the authentication state survives.
@@ -82,11 +82,11 @@ EVIDENCE = BASE / "evidence"
 BACKEND_RUNTIME = BASE / "backend-runtime"
 
 #: The mod suite used by the modded (Pyanodons) profile.
-MODS = ROOT / ".local" / "mod-test-mods" / "2.1.23"
+MODS = ROOT / ".local" / "mod-test-mods" / "2.1.25"
 
 #: The disposable modded save. Never written to.
 MODDED_SAVE = (
-    ROOT / ".local" / "launcher-profiles" / "2.1.23" / "data" / "saves"
+    ROOT / ".local" / "launcher-profiles" / "2.1.25" / "data" / "saves"
     / "autoengineer-py-fresh-20261028.zip"
 )
 

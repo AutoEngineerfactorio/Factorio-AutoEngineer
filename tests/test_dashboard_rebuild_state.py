@@ -36,7 +36,7 @@ class DashboardRebuildStateTests(unittest.TestCase):
         self.assertEqual(state.research.availability, Availability.UNAVAILABLE)
 
     def test_supported_target_is_explicit(self):
-        self.assertEqual(dashboard_state(None).game_version, "2.1.23")
+        self.assertEqual(dashboard_state(None).game_version, "2.1.25")
 
 
 if __name__ == "__main__":

@@ -25,7 +25,7 @@ from production_solver import MaterialInput, ProductionSolver, create_machine, c
 # enables read-only catalog preview only; it is not evidence that a
 # runtime/backend combination passed live acceptance. Any other patch version
 # requires a deliberate compatibility review before it may be qualified.
-QUALIFIED_GAME_VERSIONS = frozenset({"2.1.23"})
+QUALIFIED_GAME_VERSIONS = frozenset({"2.1.23", "2.1.25"})
 # The backend accepts catalog pages 1..10000 at 1..32 entries per page, so
 # the addressable recipe catalog is bounded by the page count. A large
 # modpack must page rather than be rejected by a flat entry cap.
@@ -959,7 +959,7 @@ def validate_capabilities(raw, surface, tick):
         if isinstance(products, dict) and not products:
             products = []
         if (not isinstance(items, list) or len(items) > 16
-                or not isinstance(products, list) or not 1 <= len(products) <= 8):
+                or not isinstance(products, list) or not 1 <= len(products) <= 32):
             raise ValueError("Unbounded ingredient/product list")
 
         def part(data, is_product=True):

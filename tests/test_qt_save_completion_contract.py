@@ -15,7 +15,7 @@ def test_request_does_not_count_as_completed_save():
 
 def test_registered_save_command_exists():
     src = (Path(__file__).resolve().parents[1] /
-           "factorio-mod/autoengineer-input_2.1.23/control.lua").read_text()
+           "factorio-mod/autoengineer-input_2.1.25/control.lua").read_text()
     assert 'commands.add_command("autoengineer-save"' in src
 
 def test_durable_save_accepts_a_updated_valid_zip(tmp_path):

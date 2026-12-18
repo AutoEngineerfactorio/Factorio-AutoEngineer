@@ -30,7 +30,7 @@ except ImportError:  # pragma: no cover - depends on the environment
     raise unittest.SkipTest("Install tests/requirements-lua.txt to run the Lua tests")
 
 SOURCE = (Path(__file__).resolve().parents[1] /
-          "factorio-mod/autoengineer-input_2.1.23/observation_singleplayer_export.lua")
+          "factorio-mod/autoengineer-input_2.1.25/observation_singleplayer_export.lua")
 
 
 def extract_function(source: str, name: str) -> str:

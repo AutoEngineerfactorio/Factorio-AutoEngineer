@@ -29,8 +29,8 @@ sys.path.insert(0, str(ROOT / "agent"))
 
 import r06_live_environment as env  # noqa: E402
 
-EXE = pathlib.Path(r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22\bin\x64\factorio.exe")
-BACKEND_DLL = (ROOT / ".local" / "live-pillow-2.1.23" / "backend-patched-2.1.23"
+EXE = pathlib.Path(r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25\bin\x64\factorio.exe")
+BACKEND_DLL = (ROOT / ".local" / "live-pillow-2.1.25" / "backend-patched-2.1.23"
                 / "FactorioMCP.dll")
 RUNTIME = ROOT / ".local" / "backend-runtime"
 
@@ -152,7 +152,7 @@ class LiveObservation:
         }
         self.server: subprocess.Popen | None = None
         self.client: subprocess.Popen | None = None
-        self.run_dir = ROOT / ".local" / "live-pillow-2.1.23" / "evidence" / run_tag
+        self.run_dir = ROOT / ".local" / "live-pillow-2.1.25" / "evidence" / run_tag
         self.run_dir.mkdir(parents=True, exist_ok=True)
         self.server_log = self.run_dir / "server.log"
         self.client_log = self.run_dir / "client.log"
@@ -163,14 +163,14 @@ class LiveObservation:
         if self.profile == "vanilla-space-age":
             return {
                 "mods": pathlib.Path(
-                    r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22\mods"),
-                "save": ROOT / ".local" / "launcher-profiles" / "2.1.23" / "data"
+                    r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25\mods"),
+                "save": ROOT / ".local" / "launcher-profiles" / "2.1.25" / "data"
                 / "saves" / "autoengineer-test.zip",
                 "client_profile": None,
             }
         return {
-            "mods": ROOT / ".local" / "mod-test-mods" / "2.1.23",
-            "save": ROOT / ".local" / "launcher-profiles" / "2.1.23" / "data"
+            "mods": ROOT / ".local" / "mod-test-mods" / "2.1.25",
+            "save": ROOT / ".local" / "launcher-profiles" / "2.1.25" / "data"
             / "saves" / "autoengineer-test modded.zip",
             "client_profile": env.CLIENT_PROFILE,
         }
@@ -191,8 +191,8 @@ class LiveObservation:
         disposable_save = self.run_dir / f"{self.run_tag}-save.zip"
         shutil.copy2(source_save, disposable_save)
 
-        base_config = ROOT / ".local" / "live-pillow-2.1.23" / "server" / "config.ini"
-        server_settings = (ROOT / ".local" / "live-pillow-2.1.23" / "server"
+        base_config = ROOT / ".local" / "live-pillow-2.1.25" / "server" / "config.ini"
+        server_settings = (ROOT / ".local" / "live-pillow-2.1.25" / "server"
                            / "server-settings.json")
         rcon_port = free_port()
         game_port = free_port()
@@ -229,7 +229,7 @@ class LiveObservation:
             # The vanilla profile uses the portable configuration, which
             # carries its own authentication state.
             base_config = pathlib.Path(
-                r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22\config\config.ini")
+                r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25\config\config.ini")
             client_root = self.run_dir / "client"
             client_root.mkdir(parents=True, exist_ok=True)
             env.write_client_config(client_root / "config.ini", base_config,
@@ -238,7 +238,7 @@ class LiveObservation:
         else:
             client_root = env.prepare_client_profile(self.run_tag,
                                                      ROOT / ".local"
-                                                     / "live-pillow-2.1.23"
+                                                     / "live-pillow-2.1.25"
                                                      / "server" / "config.ini")
             if not env.has_authentication(client_root / "data" / "player-data.json"):
                 raise RuntimeError("the persistent client profile is not authenticated")
@@ -299,7 +299,7 @@ class LiveObservation:
         if self.server_log.is_file():
             parts.append(self.server_log.read_text(encoding="utf-8",
                                                  errors="replace"))
-        for candidate in (ROOT / ".local" / "live-pillow-2.1.23" / "server"
+        for candidate in (ROOT / ".local" / "live-pillow-2.1.25" / "server"
                           / "data" / "factorio-current.log",):
             if candidate.is_file():
                 parts.append(candidate.read_text(encoding="utf-8",
@@ -467,7 +467,7 @@ class LiveObservation:
             if path.is_file():
                 text += path.read_text(encoding="utf-8", errors="replace")
         self.report["achievement_markers"] = achievement_markers(text)
-        self.report["mod_loaded"] = "autoengineer-input 2.1.23" in text
+        self.report["mod_loaded"] = "autoengineer-input 2.1.25" in text
         self.report["log_bytes"] = len(text)
 
     def verify_originals(self) -> None:

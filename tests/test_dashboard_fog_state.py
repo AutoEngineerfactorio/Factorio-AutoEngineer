@@ -33,7 +33,7 @@ from dashboard_map_layers import (  # noqa: E402
 
 TOOLS_SOURCE = ROOT / "backend-safety" / "AutoEngineerTools.cs"
 PATCH = ROOT / "backend-safety" / "backend-safety.patch"
-MOD = ROOT / "factorio-mod" / "autoengineer-input_2.1.23"
+MOD = ROOT / "factorio-mod" / "autoengineer-input_2.1.25"
 #: The observation runs inside the mod now. The terrain raster and the
 #: entity observation are two separate modules.
 MOD_TERRAIN = MOD / "observation_terrain.lua"

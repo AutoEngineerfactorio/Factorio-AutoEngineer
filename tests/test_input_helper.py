@@ -9,7 +9,7 @@ try:
 except ImportError:
     raise unittest.SkipTest("Install tests/requirements-lua.txt to run input-helper Lua tests")
 
-MOD = Path(__file__).resolve().parents[1] / "factorio-mod/autoengineer-input_2.1.23"
+MOD = Path(__file__).resolve().parents[1] / "factorio-mod/autoengineer-input_2.1.25"
 
 #: The observation modules the control stage requires by mod-local name.
 OBSERVATION_MODULES = ("observation", "observation_parse", "observation_telemetry",

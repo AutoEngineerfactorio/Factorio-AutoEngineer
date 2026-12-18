@@ -1,5 +1,7 @@
 # Factorio AutoEngineer — Helper-first roadmap amendment
 
+> **Amended 2026-12-18:** [ROADMAP.md](../ROADMAP.md) controls delivery order. H1 requires vanilla with Space Age; Pyanodons results are reported separately and do not block it. Community blueprint research (Phase 1C) comes after H1. The supported game version is 2.1.25.
+
 **Approved development-sequencing contract · 2026-10-19**
 
 **Status:** Accepted for roadmap planning and integrated with the project's existing R01–R20 requirements. This is a planning and acceptance contract, not a claim of completed implementation. No live service, save, modpack or game version is changed by this document.

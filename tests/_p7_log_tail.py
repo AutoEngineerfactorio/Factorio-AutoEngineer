@@ -3,7 +3,7 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-evidence = ROOT / ".local" / "live-pillow-2.1.23" / "evidence"
+evidence = ROOT / ".local" / "live-pillow-2.1.25" / "evidence"
 tag = sys.argv[1] if len(sys.argv) > 1 else ""
 pattern = f"p7-{tag}*" if tag else "p7-*"
 

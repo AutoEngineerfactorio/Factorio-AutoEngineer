@@ -51,6 +51,9 @@ external/
 test-private.json
 work/
 
+# Private blueprint library and exports
+/blueprints/
+
 # Isolated runtime state and structured events
 .local/
 .ruff_cache/

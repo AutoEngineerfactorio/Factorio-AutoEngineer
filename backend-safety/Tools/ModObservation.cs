@@ -105,7 +105,7 @@ internal static class ModObservation
         {
             throw new InvalidOperationException(
                 "The autoengineer-observe mod command returned no response. " +
-                "Install and enable autoengineer-input 2.1.23 in the Factorio mod directory.");
+                "Install and enable autoengineer-input 2.1.25 in the Factorio mod directory.");
         }
 
         var text = response.Trim();

@@ -33,7 +33,7 @@ class DashboardState:
     inventory: PanelState
     map: PanelState
     research: PanelState
-    game_version: str = "2.1.23"
+    game_version: str = "2.1.25"
 
 
 def _data_panel(label: str, raw: Any, *, connected: bool, stale: bool) -> PanelState:

@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def observed_multi_exchange() -> tuple[str, int]:
     directory = (ROOT / ".local/factorio-profiles/pyanodons-2-1-23"
                  / "script-output/autoengineer/catalog/9464-519638285/g16")
-    frame = read_save_catalog(directory, game_version="2.1.23")
+    frame = read_save_catalog(directory, game_version="2.1.25")
     if frame is None:
         raise RuntimeError("Archived pY catalog missing")
     caps = frame["capabilities"]
@@ -37,7 +37,7 @@ def observed_multi_exchange() -> tuple[str, int]:
     plan = {"recipe": recipe, "machine": machine, "status": "estimated",
             "machine_count": 1, "target": {"name": "phenol"},
             "source_fingerprint": "archived-g16-disposable-test-only",
-            "game_version": "2.1.23"}
+            "game_version": "2.1.25"}
     result = generate_draft(plan, infrastructure=infrastructure,
                             available_items=frozenset({"transport-belt", "inserter", "steel-chest"}))
     if result["routing_preflight"]["status"] != "separate_item_taps_geometry_only":

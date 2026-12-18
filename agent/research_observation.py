@@ -1,6 +1,6 @@
 """Read-only reader for the observed Factorio research export.
 
-The ``autoengineer-input_2.1.23`` mod writes one research document per
+The ``autoengineer-input_2.1.25`` mod writes one research document per
 profile to::
 
     <profile>/script-output/autoengineer/research/current.json

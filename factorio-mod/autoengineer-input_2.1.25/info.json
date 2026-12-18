@@ -1,11 +1,11 @@
 {
   "name": "autoengineer-input",
-  "version": "2.1.23",
+  "version": "2.1.25",
   "title": "AutoEngineer human input guard",
   "author": "AutoEngineer contributors",
   "factorio_version": "2.1",
   "dependencies": [
-    "base >= 2.1.23"
+    "base >= 2.1.25"
   ],
   "description": "Input-only control adapter: manual movement, mining and building revoke the AutoEngineer lease. No recipe or progression changes."
 }
