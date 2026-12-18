@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "agent"))
 
-from planning_view import catalog_view_model  # noqa: E402
+from catalog_view_model import catalog_view_model  # noqa: E402
 from read_only_planning import profile_content_kind, profile_qualified  # noqa: E402
 
 PYANODONS_CONTENT = (

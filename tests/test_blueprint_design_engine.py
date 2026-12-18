@@ -91,6 +91,140 @@ class SpatialDesignEngineTests(unittest.TestCase):
         self.assertEqual(result["status"], "draft_spatial_plan_validated")
         self.assertIn("layout", result)
 
+    def test_modded_observed_belt_inserter_routes_are_exported(self):
+        plan = self.spatial_plan()
+        available = frozenset({"modded-belt-item", "modded-inserter-item"})
+        infrastructure = (
+            {"name": "modded-belt", "type": "transport-belt",
+             "size": {"width": 1, "height": 1},
+             "placed_by": "modded-belt-item", "belt_speed": 0.1},
+            {"name": "modded-inserter", "type": "inserter",
+             "size": {"width": 1, "height": 1},
+             "placed_by": "modded-inserter-item",
+             "inserter_pickup_position": {"x": 0, "y": -1},
+             "inserter_drop_position": {"x": 0, "y": 1}},
+        )
+        result = generate_draft(
+            plan, infrastructure=infrastructure, available_items=available)
+        self.assertEqual(result["status"], "draft_item_lane_geometry_validated")
+        self.assertEqual(result["geometry_preflight"]["status"], "geometry_validated")
+        self.assertGreater(len(result["document"]["blueprint"]["entities"]),
+                           plan["machine_count"])
+        self.assertGreaterEqual(result["routing_preflight"]["input_lanes"], 1)
+        self.assertEqual(result["routing_preflight"]["output_lanes"], result["routing_preflight"]["input_lanes"])
+
+    def test_explicit_custom_diagonal_vectors_survive_blueprint_roundtrip(self):
+        p = self.spatial_plan()
+        p["machine_count"] = 1
+        p["inserter_configuration"] = {
+            "name": "custom-long-inserter",
+            "pickup_position": {"x": -2, "y": -2},
+            "drop_position": {"x": 2, "y": 2}}
+        infrastructure = (
+            {"name": "modded-belt", "type": "transport-belt",
+             "size": {"width": 1, "height": 1},
+             "placed_by": "modded-belt-item", "belt_speed": 0.1},
+            {"name": "custom-long-inserter", "type": "inserter",
+             "size": {"width": 1, "height": 1},
+             "placed_by": "custom-long-item", "allow_custom_vectors": True,
+             "inserter_pickup_position": {"x": 0, "y": -2},
+             "inserter_drop_position": {"x": 0, "y": 2.2}},
+        )
+        result = generate_draft(p, infrastructure=infrastructure,
+            available_items=frozenset({"modded-belt-item", "custom-long-item"}))
+        self.assertEqual(result["routing_preflight"]["status"],
+                         "item_lanes_geometry_validated")
+        entities = decode(result["exchange"])["blueprint"]["entities"]
+        arms = [row for row in entities if row["name"] == "custom-long-inserter"]
+        self.assertEqual(len(arms), 2)
+        self.assertTrue(all(row["pickup_position"] == [-2, -2]
+                            and row["drop_position"] == [2, 2] for row in arms))
+
+    def test_multiple_item_taps_have_distinct_material_endpoints(self):
+        p = self.spatial_plan()
+        p["machine_count"] = 1
+        p["recipe"]["ingredients"].append(
+            {"name": "copper-plate", "amount": 1, "type": "item"})
+        p["recipe"]["products"].append(
+            {"name": "scrap", "amount": 1, "type": "item"})
+        infrastructure = (
+            {"name": "modded-belt", "type": "transport-belt",
+             "size": {"width": 1, "height": 1},
+             "placed_by": "modded-belt-item", "belt_speed": 0.1},
+            {"name": "modded-inserter", "type": "inserter",
+             "size": {"width": 1, "height": 1},
+             "placed_by": "modded-inserter-item",
+             "inserter_pickup_position": {"x": 0, "y": -1},
+             "inserter_drop_position": {"x": 0, "y": 1}},
+        )
+        result = generate_draft(
+            p, infrastructure=infrastructure,
+            available_items=frozenset({"modded-belt-item", "modded-inserter-item"}))
+        self.assertEqual(result["routing_preflight"]["status"],
+                         "separate_item_taps_geometry_only")
+        self.assertEqual(result["geometry_preflight"]["status"], "geometry_validated")
+        self.assertEqual(len(result["routing_preflight"]["endpoints"]), 4)
+
+    def test_observed_pole_network_geometry_is_additional_not_live_power(self):
+        plan = self.spatial_plan()
+        plan["machine"]["energy_source"] = "electric"
+        infrastructure = (
+            {"name": "modded-pole", "type": "electric-pole",
+             "size": {"width": 1, "height": 1},
+             "placed_by": "modded-pole-item",
+             "supply_area_distance": 5, "max_wire_distance": 12},
+        )
+        result = generate_draft(
+            plan, infrastructure=infrastructure,
+            available_items=frozenset({"modded-pole-item"}))
+        self.assertEqual(result["power_preflight"]["status"],
+                         "internal_pole_reach_geometry_validated")
+        self.assertEqual(result["geometry_preflight"]["status"], "geometry_validated")
+        self.assertEqual(result["power_preflight"]["live_electricity"], "not_verified")
+
+    def test_two_machines_get_connected_fluid_pipe_geometry(self):
+        p = self.spatial_plan()
+        p["machine_count"] = 2
+        p["recipe"]["ingredients"] = [
+            {"name": "water", "amount": 10, "type": "fluid"}]
+        p["machine"]["fluid_ports"] = [{
+            "index": 1, "production_type": "input", "flow_direction": "input",
+            "positions": [{"x": 0, "y": -2}, {"x": 2, "y": 0},
+                          {"x": 0, "y": 2}, {"x": -2, "y": 0}]}]
+        infrastructure = ({"name": "modded-pipe", "type": "pipe",
+                           "size": {"width": 1, "height": 1},
+                           "placed_by": "modded-pipe-item"},)
+        result = generate_draft(
+            p, infrastructure=infrastructure,
+            available_items=frozenset({"modded-pipe-item"}))
+        self.assertEqual(result["geometry_preflight"]["status"], "geometry_validated")
+        network = result["fluid_preflight"].get("network_preflight", {})
+        self.assertEqual(network.get("status"),
+                         "observed_fluid_pipe_network_geometry")
+        self.assertEqual(network["networks"][0]["status"], "pipe_geometry_connected")
+        self.assertEqual(network["game_buildability"], "not_verified")
+
+    def test_modded_observed_fluid_port_generates_bounded_pipe_stub(self):
+        plan = self.spatial_plan()
+        plan["recipe"]["ingredients"] = [
+            {"name": "water", "amount": 10.0, "type": "fluid"}]
+        plan["machine"]["fluid_ports"] = [{
+            "index": 1, "production_type": "input", "flow_direction": "input",
+            "positions": [
+                {"x": 0, "y": -2}, {"x": 2, "y": 0},
+                {"x": 0, "y": 2}, {"x": -2, "y": 0}],
+        }]
+        pipes = ({"name": "modded-pipe", "type": "pipe",
+                  "size": {"width": 1, "height": 1},
+                  "placed_by": "modded-pipe-item"},)
+        result = generate_draft(
+            plan, infrastructure=pipes,
+            available_items=frozenset({"modded-pipe-item"}))
+        self.assertEqual(result["fluid_preflight"]["status"],
+                         "fluid_port_stubs_geometry_validated")
+        self.assertEqual(result["geometry_preflight"]["status"], "geometry_validated")
+        self.assertEqual(result["fluid_preflight"]["fluid_connection"], "unconnected")
+
     def test_spatial_draft_entities_do_not_overlap(self):
         result = generate_draft(self.spatial_plan())
         entities = result["document"]["blueprint"]["entities"]
@@ -98,8 +232,8 @@ class SpatialDesignEngineTests(unittest.TestCase):
         for entity in entities:
             width = 3
             height = 3
-            left = entity["position"]["x"]
-            top = entity["position"]["y"]
+            left = entity["position"]["x"] - width / 2
+            top = entity["position"]["y"] - height / 2
             for column in range(width):
                 for row in range(height):
                     tile = (left + column, top + row)

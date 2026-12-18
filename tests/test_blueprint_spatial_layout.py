@@ -56,19 +56,19 @@ class FootprintTests(unittest.TestCase):
         self.assertEqual((footprint.width, footprint.height), (3, 3))
         self.assertEqual(footprint.tiles, 9)
 
-    def test_south_direction_swaps_the_footprint_axes(self):
+    def test_east_direction_swaps_the_footprint_axes(self):
         footprint = observed_footprint(observed_machine(width=4, height=2,
                                                        direction=4))
         self.assertEqual((footprint.width, footprint.height), (2, 4))
 
     def test_west_direction_swaps_the_footprint_axes(self):
         footprint = observed_footprint(observed_machine(width=4, height=2,
-                                                       direction=6))
+                                                       direction=12))
         self.assertEqual((footprint.width, footprint.height), (2, 4))
 
-    def test_east_direction_keeps_the_footprint_axes(self):
+    def test_south_direction_keeps_the_footprint_axes(self):
         footprint = observed_footprint(observed_machine(width=4, height=2,
-                                                       direction=2))
+                                                       direction=8))
         self.assertEqual((footprint.width, footprint.height), (4, 2))
 
     def test_machine_without_observed_size_is_refused(self):

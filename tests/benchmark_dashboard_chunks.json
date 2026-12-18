@@ -1,0 +1,162 @@
+{
+  "chunk_tiles": 64,
+  "dense_forest_1200": {
+    "observe_ms": {
+      "repeats": 20,
+      "min_ms": 1.138,
+      "mean_ms": 1.204,
+      "median_ms": 1.18,
+      "p95_ms": 1.432,
+      "max_ms": 1.432
+    },
+    "merge_ms": {
+      "repeats": 20,
+      "min_ms": 1.022,
+      "mean_ms": 1.064,
+      "median_ms": 1.03,
+      "p95_ms": 1.444,
+      "max_ms": 1.444
+    },
+    "entities": 1200
+  },
+  "dense_region_2400": {
+    "observe_ms": {
+      "repeats": 20,
+      "min_ms": 2.172,
+      "mean_ms": 2.351,
+      "median_ms": 2.297,
+      "p95_ms": 2.882,
+      "max_ms": 2.882
+    },
+    "merge_ms": {
+      "repeats": 20,
+      "min_ms": 1.693,
+      "mean_ms": 1.828,
+      "median_ms": 1.784,
+      "p95_ms": 2.168,
+      "max_ms": 2.168
+    },
+    "entities": 2400,
+    "chunks": 4
+  },
+  "four_adjacent_chunks": {
+    "merge_ms": {
+      "repeats": 20,
+      "min_ms": 0.279,
+      "mean_ms": 0.315,
+      "median_ms": 0.289,
+      "p95_ms": 0.499,
+      "max_ms": 0.499
+    },
+    "chunks": 4,
+    "entities": 400
+  },
+  "wide_viewport": {
+    "requested_chunks": 64,
+    "observe_ms": {
+      "repeats": 20,
+      "min_ms": 0.3,
+      "mean_ms": 0.491,
+      "median_ms": 0.343,
+      "p95_ms": 1.273,
+      "max_ms": 1.273
+    },
+    "merge_ms": {
+      "repeats": 20,
+      "min_ms": 0.081,
+      "mean_ms": 0.085,
+      "median_ms": 0.083,
+      "p95_ms": 0.097,
+      "max_ms": 0.097
+    },
+    "cache_bytes": 758272,
+    "revisit_ms": 0.06,
+    "revisit_hit_rate": 1.0
+  },
+  "zoom_pan_requests": {
+    "encode_ms": {
+      "repeats": 20,
+      "min_ms": 0.121,
+      "mean_ms": 0.13,
+      "median_ms": 0.122,
+      "p95_ms": 0.169,
+      "max_ms": 0.169
+    },
+    "select_ms": {
+      "repeats": 20,
+      "min_ms": 0.093,
+      "mean_ms": 0.096,
+      "median_ms": 0.093,
+      "p95_ms": 0.114,
+      "max_ms": 0.114
+    },
+    "revisit_ms": {
+      "repeats": 20,
+      "min_ms": 0.004,
+      "mean_ms": 0.005,
+      "median_ms": 0.004,
+      "p95_ms": 0.009,
+      "max_ms": 0.009
+    }
+  },
+  "large_prototype_set": {
+    "observe_ms": {
+      "repeats": 20,
+      "min_ms": 1.959,
+      "mean_ms": 2.276,
+      "median_ms": 2.039,
+      "p95_ms": 5.892,
+      "max_ms": 5.892
+    },
+    "merge_ms": {
+      "repeats": 20,
+      "min_ms": 1.737,
+      "mean_ms": 1.946,
+      "median_ms": 1.894,
+      "p95_ms": 2.411,
+      "max_ms": 2.411
+    },
+    "distinct_prototypes": 2000
+  },
+  "slow_backend_20ms": {
+    "observe_ms": {
+      "repeats": 10,
+      "min_ms": 20.103,
+      "mean_ms": 20.386,
+      "median_ms": 20.456,
+      "p95_ms": 20.589,
+      "max_ms": 20.589
+    },
+    "note": "The slow response is outside the cache; the cache cost is the remainder after the simulated backend delay."
+  },
+  "repeated_identical_observation": {
+    "observe_ms": {
+      "repeats": 20,
+      "min_ms": 0.255,
+      "mean_ms": 0.265,
+      "median_ms": 0.257,
+      "p95_ms": 0.332,
+      "max_ms": 0.332
+    },
+    "merge_ms": {
+      "repeats": 20,
+      "min_ms": 0.165,
+      "mean_ms": 0.184,
+      "median_ms": 0.17,
+      "p95_ms": 0.233,
+      "max_ms": 0.233
+    },
+    "cache_bytes": 67544
+  },
+  "memory_bound": {
+    "max_chunks": 8,
+    "cached_chunks": 8,
+    "cache_bytes": 94784
+  },
+  "partial_reporting": {
+    "partial_chunks": 1,
+    "fresh_chunks": 0,
+    "stale_chunks": 0,
+    "merged_partial": true
+  }
+}

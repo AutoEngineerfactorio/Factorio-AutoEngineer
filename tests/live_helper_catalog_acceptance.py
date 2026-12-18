@@ -24,6 +24,16 @@ async def run(profile: str) -> dict:
         result = {}
         await catalog.sweep(session, result)
         report["catalog"] = result
+        # Verify runtime inserter vectors from the same observed game.
+        first, _ = await catalog.call_view(session, 1, catalog.PAGE_SIZE)
+        infra = catalog.capabilities_of(first).get("infrastructure") or []
+        inserters = [row for row in infra if row.get("type") == "inserter"]
+        with_ports = [row for row in inserters
+                      if isinstance(row.get("inserter_pickup_position"), dict)
+                      and isinstance(row.get("inserter_drop_position"), dict)]
+        report["inserter_ports"] = {"observed": len(inserters),
+                                   "with_ports": len(with_ports),
+                                   "sample": with_ports[:2]}
         machines = result.get("machines", {}).get("rows", [])
         speeds = [m for m in machines if isinstance(m.get("crafting_speed"), (int, float))
                   and m["crafting_speed"] > 0]

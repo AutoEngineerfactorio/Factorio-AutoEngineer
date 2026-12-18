@@ -57,7 +57,11 @@ class InputHelperTests(unittest.TestCase):
           defines={events={on_player_controller_changed=1,on_player_driving_changed_state=2,
             on_player_changed_surface=3,on_pre_player_died=4,on_player_left_game=5,
             on_player_respawned=6}}
-          script={on_event=function(event,fn) handlers[event]=fn end}
+          script={on_event=function(event,fn) if event~=nil then handlers[event]=fn end end,
+            on_load=function(fn) lifecycle_on_load=fn end,
+            on_init=function(fn) lifecycle_on_init=fn end,
+            on_configuration_changed=function(fn) lifecycle_on_configuration_changed=fn end,
+            on_nth_tick=function(tick,fn) nth_handler=fn end}
           remote={interfaces={autoengineer_control={takeover=true}},
             add_interface=function(name,methods) remote.interfaces[name]=methods end,
             call=function(name,method,index)
@@ -147,7 +151,7 @@ class InputHelperTests(unittest.TestCase):
         globals_ = lua_globals(lua)
         self.assertEqual(
             set(globals_.commands.registered),
-            {"autoengineer-status", "autoengineer-takeover", "autoengineer-observe"},
+            {"autoengineer-status", "autoengineer-takeover", "autoengineer-observe", "autoengineer-export-reset", "autoengineer-save"},
         )
         self.assertNotIn("lua", globals_.commands.registered)
         self.assertNotIn("c", globals_.commands.registered)

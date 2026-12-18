@@ -60,3 +60,41 @@ class FlowPanelTests(unittest.TestCase):
         self.assertFalse(widget.calculate())
         widget.close()
         widget.deleteLater()
+
+
+class PhaseCObjectiveSelectorContract(unittest.TestCase):
+    def test_exposes_four_solver_objectives(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "agent/qt_flow_planner.py").read_text(encoding="utf-8")
+        self.assertIn('"raw_resource", "waste"', source)
+        self.assertIn('"Lowest imported resources"', source)
+
+
+class PlanPersistenceRoundtrip(unittest.TestCase):
+    def test_roundtrip_and_wrong_catalog_rejection(self):
+        from dataclasses import replace
+
+        from qt_catalog import CatalogSnapshot
+        from qt_flow_planner import FlowPlannerWidget
+        snap = CatalogSnapshot(recipes=({"name":"r"},), machines=({"name":"m"},),
+            research=(), status="assembled", detail="", state="observed",
+            total_count=1, total_pages=1, page=1, truncated=False,
+            source_fingerprint="persist-test", game_version="2.1.23",
+            force="player", surface="nauvis", tick=1)
+        widget = FlowPlannerWidget()
+        try:
+            widget.set_catalog(snap)
+            widget.output.setText("item:iron-plate")
+            widget.objective.setCurrentIndex(4)
+            widget.editors["supplies"].setPlainText("item:iron-ore = 60")
+            data = widget.plan_state()
+            widget.output.clear()
+            widget.restore_plan(data)
+            self.assertEqual(widget.output.text(), "item:iron-plate")
+            self.assertEqual(widget.objective.currentIndex(), 4)
+            self.assertIn("iron-ore",widget.editors["supplies"].toPlainText())
+            widget.set_catalog(replace(snap,source_fingerprint="different"))
+            with self.assertRaises(ValueError):
+                widget.restore_plan(data)
+        finally:
+            widget.close()

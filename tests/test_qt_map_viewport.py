@@ -70,7 +70,7 @@ class ProjectionTests(unittest.TestCase):
 
     def test_the_projection_matches_the_tkinter_dashboard(self):
         """Both dashboards must show the factory in the same place."""
-        from dashboard_view import project as tk_project
+        from qt_map_geometry import project as tk_project
 
         viewport = viewport_module.Viewport(center_x=30.0, center_y=-12.0,
                                            radius=96.0)

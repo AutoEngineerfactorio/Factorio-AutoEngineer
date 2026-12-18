@@ -644,6 +644,9 @@ class ProfileSessionGuardTests(ProfileManagerTestCase):
 
     def test_the_first_selection_of_a_running_profile_is_refused(self):
         profile = self.manager.create("Running", self.installation)
+        # create() automatically selects its new profile; explicitly clear it
+        # to exercise the actual first-selection guard, not the no-op reselect.
+        self.manager.select(None)
         original = self.manager.session_state
         self.manager.session_state = lambda identifier: {
             "running": True, "owned": True, "pid": 1, "detail": "Running"}

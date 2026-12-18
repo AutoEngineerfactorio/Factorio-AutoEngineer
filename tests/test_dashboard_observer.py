@@ -14,8 +14,8 @@ AGENT_DIR = REPO_ROOT / "agent"
 sys.path.insert(0, str(AGENT_DIR))
 from dashboard_feed import snapshot
 from dashboard_observer import ViewOnly, ViewportRequests, observe, observe_viewport
-from dashboard_view import raster_pixels
 from offline_loop import OfflineLoop
+from qt_map_geometry import raster_pixels
 from session_safety import ConsoleControl
 
 

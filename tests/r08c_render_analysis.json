@@ -1,0 +1,144 @@
+{
+  "image_size": [
+    1152,
+    384
+  ],
+  "distinct_colours": 40,
+  "top_colours": [
+    {
+      "rgb": [
+        91,
+        63,
+        38
+      ],
+      "pixels": 143983
+    },
+    {
+      "rgb": [
+        133,
+        92,
+        53
+      ],
+      "pixels": 57085
+    },
+    {
+      "rgb": [
+        80,
+        55,
+        31
+      ],
+      "pixels": 54712
+    },
+    {
+      "rgb": [
+        88,
+        61,
+        35
+      ],
+      "pixels": 46870
+    },
+    {
+      "rgb": [
+        38,
+        64,
+        73
+      ],
+      "pixels": 24804
+    },
+    {
+      "rgb": [
+        59,
+        40,
+        18
+      ],
+      "pixels": 19218
+    },
+    {
+      "rgb": [
+        106,
+        134,
+        148
+      ],
+      "pixels": 17658
+    },
+    {
+      "rgb": [
+        51,
+        83,
+        95
+      ],
+      "pixels": 15732
+    },
+    {
+      "rgb": [
+        80,
+        54,
+        28
+      ],
+      "pixels": 10483
+    },
+    {
+      "rgb": [
+        90,
+        64,
+        39
+      ],
+      "pixels": 9432
+    },
+    {
+      "rgb": [
+        176,
+        156,
+        109
+      ],
+      "pixels": 9158
+    },
+    {
+      "rgb": [
+        60,
+        42,
+        25
+      ],
+      "pixels": 9108
+    }
+  ],
+  "nature_shapes_drawn": 6,
+  "tree_shapes_drawn": 4,
+  "distinct_tree_colours": 2,
+  "tree_colour_counts": [
+    {
+      "rgb": null,
+      "count": 2
+    },
+    {
+      "rgb": [
+        "#",
+        "9",
+        "d",
+        "6",
+        "a",
+        "3",
+        "0"
+      ],
+      "count": 1
+    },
+    {
+      "rgb": [
+        "#",
+        "a",
+        "3",
+        "a",
+        "1",
+        "1",
+        "d"
+      ],
+      "count": 1
+    }
+  ],
+  "tree_shapes_without_colour": 2,
+  "resource_patches": {
+    "iron-ore": 1,
+    "stone": 1
+  },
+  "resource_patch_rectangle_total": 2
+}

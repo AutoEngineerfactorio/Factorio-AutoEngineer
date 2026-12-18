@@ -361,6 +361,131 @@ class TelemetrySurfaceTests(unittest.TestCase):
         self.widget.show()
         self.app.processEvents()
         self.assertGreater(self.widget.charts[0].paint_count, 0)
+
+
+def _live_telemetry(materials, *, speed=None, tick=802):
+    """Return one **live** mod-command telemetry payload."""
+    document = {
+        "protocol": 1,
+        "status": "ok",
+        "tick": tick,
+        "x": 0,
+        "y": 0,
+        "surface": "nauvis",
+        "production": {
+            "status": "ok",
+            "items": [
+                {"name": name,
+                 "one_minute": {"produced": produced, "consumed": consumed,
+                                "per_second_produced": produced / 60.0,
+                                "per_second_consumed": consumed / 60.0},
+                 "five_seconds": {"produced": produced, "consumed": consumed,
+                                  "per_second_produced": produced / 60.0,
+                                  "per_second_consumed": consumed / 60.0}}
+                for name, produced, consumed in materials
+            ],
+            "item_names_sampled": len(materials),
+            "item_names_truncated": False,
+            "fluids": [],
+            "fluid_status": "ok",
+            "fluid_names_sampled": 0,
+            "fluid_names_truncated": False,
+            "partial": False,
+            "coverage": "the largest observed flows of this surface",
+            "unit": "units_per_minute",
+        },
+        "power": {
+            "status": "ok", "unit": "joules_per_tick", "tick": tick,
+            "networks": [{
+                "network_id": 1, "tick": tick,
+                "maximum_production": 1000.0, "maximum_consumption": 400.0,
+                "consumption_satisfaction": 1.0, "production_satisfaction": 0.4,
+                "accumulator_energy": 250000.0, "accumulator_capacity": 1000000.0,
+            }],
+            "partial": False,
+        },
+        "research": {"status": "ok", "active": False},
+        "pollution": {"status": "unavailable", "coverage": "character_chunk"},
+    }
+    if speed is not None:
+        document["speed"] = speed
+    return document
+
+
+@unittest.skipUnless(QT_AVAILABLE, "PySide6 is not installed")
+class TelemetryTableContentTests(unittest.TestCase):
+    """The tables show the observed numbers under the right labels."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.widget = qt_telemetry_widget.TelemetryWidget(
+            qt_telemetry_widget.ROLE_PRODUCTION)
+
+    def tearDown(self):
+        self.widget.close()
+        self.widget.deleteLater()
+
+    def _cells(self, table, row=0):
+        """Return the text of every cell of one row."""
+        return [table.item(row, column).text()
+                for column in range(table.columnCount())]
+
+    def test_the_flow_columns_name_the_two_directions(self):
+        """The columns say which direction is consumption and which is
+        production, matching Factorio's own statistics."""
+        headers = [self.widget.flow_table.horizontalHeaderItem(index).text()
+                   for index in range(self.widget.flow_table.columnCount())]
+        self.assertIn("Consumed /min", headers)
+        self.assertIn("Produced /min", headers)
+
+    def test_the_consumed_and_produced_rates_are_in_the_right_columns(self):
+        self.widget.set_telemetry(_live_telemetry([("copper-ore", 60.0, 48.0)]))
+        cells = self._cells(self.widget.flow_table)
+        headers = [self.widget.flow_table.horizontalHeaderItem(index).text()
+                   for index in range(self.widget.flow_table.columnCount())]
+        self.assertEqual(cells[headers.index("Consumed /min")], "48.00/min")
+        self.assertEqual(cells[headers.index("Produced /min")], "60.00/min")
+
+    def test_the_material_table_can_be_searched(self):
+        """The search box narrows the production table."""
+        self.widget.set_telemetry(_live_telemetry(
+            [("copper-ore", 60.0, 48.0), ("iron-plate", 30.0, 10.0)]))
+        self.assertEqual(self.widget.flow_table.rowCount(), 2)
+        self.widget.search.setText("copper")
+        self.assertEqual(self.widget.flow_table.rowCount(), 1)
+        self.assertEqual(self.widget.flow_table.item(0, 0).text(), "copper-ore")
+        self.widget.search.setText("")
+        self.assertEqual(self.widget.flow_table.rowCount(), 2)
+
+    def test_a_search_that_matches_nothing_shows_no_rows(self):
+        self.widget.set_telemetry(_live_telemetry([("copper-ore", 60.0, 48.0)]))
+        self.widget.search.setText("nothing-matches-this")
+        self.assertEqual(self.widget.flow_table.rowCount(), 0)
+
+    def test_the_electrical_table_shows_the_accumulator(self):
+        """The accumulator state is shown, not blank."""
+        self.widget.set_telemetry(_live_telemetry([("copper-ore", 60.0, 48.0)]))
+        cells = self._cells(self.widget.power_table)
+        self.assertTrue(all(cells), f"empty electrical row: {cells}")
+        accumulator = [cell for cell in cells if "MJ" in cell or "kJ" in cell]
+        self.assertTrue(accumulator, f"no accumulator cell: {cells}")
+
+    def test_the_game_speed_is_shown_when_it_is_observed(self):
+        """The requested and the achieved speed are shown apart."""
+        self.widget.set_telemetry(_live_telemetry(
+            [("copper-ore", 60.0, 48.0)],
+            speed={"status": "ok", "requested": 16.0, "achieved_ups": 960.0,
+                   "measured_over_ticks": 9600, "measured_over_seconds": 10}))
+        text = self.widget.speed.text()
+        self.assertIn("16", text)
+        self.assertIn("960", text)
+
+    def test_an_unobserved_game_speed_is_not_claimed(self):
+        self.widget.set_telemetry(_live_telemetry([("copper-ore", 60.0, 48.0)]))
+        self.assertIn("not reported", self.widget.speed.text())
         self.assertEqual(len(self.widget.chart_values(0)), 1)
 
 

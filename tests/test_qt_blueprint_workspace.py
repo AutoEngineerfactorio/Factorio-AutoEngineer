@@ -54,6 +54,20 @@ class BlueprintWorkspaceTests(unittest.TestCase):
         self.workspace.deleteLater()
         self.temp.cleanup()
 
+    def test_creator_panel_scrolls_without_squeezing_canvas(self):
+        from PySide6.QtWidgets import QScrollArea
+
+        scroll = self.workspace.create_scroll
+        splitter = self.workspace.workspace_splitter
+        self.assertIsInstance(scroll, QScrollArea)
+        self.assertTrue(scroll.widgetResizable())
+        self.assertGreaterEqual(scroll.minimumWidth(), 330)
+        self.assertEqual(splitter.count(), 3)
+        self.assertIs(scroll.widget().findChild(type(self.workspace.rate)),
+                      self.workspace.rate)
+        self.assertGreaterEqual(self.workspace.plan.minimumHeight(), 110)
+        self.assertFalse(splitter.childrenCollapsible())
+
     def test_library_tree_and_persistence(self):
         fid = self.workspace.library.add_folder("Mining")
         self.workspace.library.add_document("Iron chest", DOCUMENT, fid)
