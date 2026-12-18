@@ -44,12 +44,13 @@ MAX_LAYOUT_COLUMNS = 32
 MAX_LAYOUT_ROWS = 64
 
 #: The directions Factorio rotates an entity footprint in.
-#: North (0) and east (2) keep the footprint, south (4) and west (6) swap
-#: the width and the height of the footprint.
-_DIRECTION_SWAPS_FOOTPRINT = frozenset({4, 6})
+#: Factorio 2.1.23 defines 16 compass steps. East (4) and west (12)
+#: rotate a rectangular footprint by 90 degrees; south (8) does not.
+_DIRECTION_SWAPS_FOOTPRINT = frozenset({4, 12})
 
-#: The directions Factorio declares.
-VALID_DIRECTIONS = frozenset({0, 1, 2, 3, 4, 5, 6, 7})
+#: Orthogonal machine-layout planner supports only cardinal directions.
+#: Diagonal prototype rotations need collision-box-aware geometry.
+VALID_DIRECTIONS = frozenset({0, 4, 8, 12})
 
 #: The largest machine footprint one observed prototype may declare, in
 #: tiles. A larger footprint is refused instead of being laid out, because
@@ -237,6 +238,8 @@ def plan_layout(
     crafting_time: float | None = None,
     columns: int = 4,
     gap: int = 1,
+    column_gap: int | None = None,
+    row_gap: int | None = None,
 ) -> SpatialLayout:
     """Lay out ``machine_count`` copies of one observed machine.
 
@@ -255,6 +258,11 @@ def plan_layout(
         raise LayoutError("Column count is outside the layout limits")
     if type(gap) is not int or not 0 <= gap <= 16:
         raise LayoutError("Gap is outside the layout limits")
+    for value, name in ((column_gap, "Column gap"), (row_gap, "Row gap")):
+        if value is not None and (type(value) is not int or not 0 <= value <= 16):
+            raise LayoutError(f"{name} is outside the layout limits")
+    horizontal_clearance = gap if column_gap is None else column_gap
+    vertical_clearance = gap if row_gap is None else row_gap
 
     footprint = observed_footprint(machine)
     machine_name = machine.get("name")
@@ -283,11 +291,11 @@ def plan_layout(
     origin_y = 0
     cursor_x = 0
     row_height = 0
-    cell_width = footprint.width + gap
+    cell_width = footprint.width + horizontal_clearance
 
     for index in range(machine_count):
         if index and index % columns == 0:
-            origin_y += row_height + gap
+            origin_y += row_height + vertical_clearance
             cursor_x = origin_x
             row_height = 0
         position = {"x": cursor_x, "y": origin_y}
