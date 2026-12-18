@@ -1,0 +1,776 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-10-30",
+  "intent": "Advisory pattern selection for validated AutoEngineer designs; never a proof of buildability.",
+  "candidate_patterns": [
+    {
+      "id": "shared_lane_row",
+      "title": "Short shared-belt machine row",
+      "priority": 60,
+      "when": {
+        "item_inputs_max": 1,
+        "item_outputs_min": 1,
+        "fluid_inputs_max": 0
+      },
+      "strengths": [
+        "compact",
+        "readable",
+        "tileable_if_capacity"
+      ],
+      "verify": [
+        "pickup_drop_geometry",
+        "per_machine_input_access",
+        "downstream_input_starvation",
+        "output_belt_exit",
+        "belt_lane_capacity",
+        "sustained_rate"
+      ],
+      "sources": [
+        "https://www.youtube.com/watch?v=atD8tVTFxD4",
+        "https://www.youtube.com/watch?v=wb4JAX9QWuA",
+        "https://www.reddit.com/r/factorio/comments/pqcf07",
+        "https://www.youtube.com/watch?v=ECCiOjfIjXs",
+        "https://www.factorio.school/view/-Ox0gKkEitE5l73t3EpM"
+      ]
+    },
+    {
+      "id": "dedicated_input_lanes",
+      "title": "Dedicated-lane, no-starvation columns",
+      "priority": 80,
+      "when": {
+        "item_inputs_min": 1,
+        "fluid_inputs_max": 0
+      },
+      "strengths": [
+        "high_supply",
+        "predictable_feed",
+        "good_for_slow_batch_recipes"
+      ],
+      "verify": [
+        "all_machines_fed",
+        "supply_feeder_rate",
+        "output_belt_drain",
+        "inserter_cycle_time",
+        "sustained_rate"
+      ],
+      "sources": [
+        "https://www.youtube.com/watch?v=z050M9RWdME",
+        "https://www.reddit.com/r/factorio/comments/1cclvji",
+        "https://www.youtube.com/watch?v=43gxIi6WrYU",
+        "https://www.factorio.school/view/-M6fbDTP_Q7s7sy_2aCo"
+      ]
+    },
+    {
+      "id": "dual_side_smelting",
+      "title": "Symmetric two-sided smelting",
+      "priority": 48,
+      "when": {
+        "item_inputs_min": 1,
+        "fluid_inputs_max": 0
+      },
+      "strengths": [
+        "shared_central_output",
+        "repeatable"
+      ],
+      "verify": [
+        "fuel_and_ore_if_required",
+        "lane_orientation",
+        "input_output_balance",
+        "last_machine_capacity"
+      ],
+      "sources": [
+        "https://www.reddit.com/r/factorio/comments/1s9crmj",
+        "https://www.youtube.com/watch?v=wb4JAX9QWuA",
+        "https://www.youtube.com/watch?v=43gxIi6WrYU"
+      ]
+    },
+    {
+      "id": "direct_insertion_cells",
+      "title": "Direct insertion production cells",
+      "priority": 68,
+      "when": {
+        "item_inputs_min": 1
+      },
+      "strengths": [
+        "short_transport",
+        "localized_intermediates"
+      ],
+      "verify": [
+        "producer_consumer_rates",
+        "actual_inserter_vector",
+        "machine_access",
+        "buffer_overflow",
+        "research_and_unlocks"
+      ],
+      "sources": [
+        "https://www.reddit.com/r/factorio/comments/174i6zm",
+        "https://www.reddit.com/r/factorio/comments/1ft7lwc",
+        "https://www.youtube.com/watch?v=_KIzlfOg3v0"
+      ]
+    },
+    {
+      "id": "parallel_ingredients",
+      "title": "Separate lanes for multiple inputs",
+      "priority": 90,
+      "when": {
+        "item_inputs_min": 2
+      },
+      "strengths": [
+        "multiple_input_support",
+        "bounded_sushi_risk"
+      ],
+      "verify": [
+        "ingredient_identity_per_lane",
+        "filter_prototypes",
+        "all_inputs_connected",
+        "rate_per_item",
+        "byproduct_exit",
+        "no_deadlocks"
+      ],
+      "sources": [
+        "https://www.youtube.com/watch?v=vvE-I5VAGoY",
+        "https://www.reddit.com/r/factorio/comments/1ft7lwc",
+        "https://factoriofactoryfactory.com/",
+        "https://www.youtube.com/watch?v=H2Pd20UjiTs"
+      ]
+    },
+    {
+      "id": "fluid_ports_network",
+      "title": "Mod-aware connected fluid transport",
+      "priority": 100,
+      "when": {
+        "fluid_inputs_min": 1
+      },
+      "strengths": [
+        "multi_fluids",
+        "port_specific"
+      ],
+      "verify": [
+        "observed_fluidboxes",
+        "ports_orientations",
+        "temperature",
+        "pipe_continuity",
+        "pump_direction_if_used",
+        "byproduct_disposal"
+      ],
+      "sources": [
+        "https://www.reddit.com/r/factorio/comments/1x7e1dy/factory_planning_tool/",
+        "https://www.youtube.com/watch?v=kFkv3lk9Ijs"
+      ]
+    },
+    {
+      "id": "modular_tileable",
+      "title": "Tileable module with rated boundaries",
+      "priority": 75,
+      "when": {
+        "machine_count_min": 2
+      },
+      "strengths": [
+        "scalable",
+        "grid_snapping",
+        "repeatable"
+      ],
+      "verify": [
+        "boundary_connector_alignment",
+        "full_tileability_after_2_repetitions",
+        "last_machine_input_rate",
+        "max_safe_modules",
+        "output_no_backpressure"
+      ],
+      "sources": [
+        "https://www.youtube.com/watch?v=v1BgZlF2RvY",
+        "https://www.youtube.com/watch?v=JXHsegWYaHY",
+        "https://www.reddit.com/r/factorio/comments/pqcf07",
+        "https://www.youtube.com/watch?v=wb4JAX9QWuA",
+        "https://www.youtube.com/watch?v=NuzVNLc6Hi0",
+        "https://www.youtube.com/watch?v=h3zceLuCNoM",
+        "https://www.youtube.com/watch?v=vPdUjLqC15Q"
+      ]
+    },
+    {
+      "id": "beaconed_upgradeable",
+      "title": "Upgradable module and beacon grouping",
+      "priority": 35,
+      "when": {
+        "machine_count_min": 2
+      },
+      "strengths": [
+        "late_game",
+        "capacity_upgrade"
+      ],
+      "verify": [
+        "researched_modules_and_beacons",
+        "observed_effects",
+        "power",
+        "changed_speed_productivity",
+        "tileability",
+        "output_capacity"
+      ],
+      "sources": [
+        "https://www.youtube.com/watch?v=vvE-I5VAGoY",
+        "https://www.youtube.com/watch?v=2yM7vfIaUCI",
+        "https://www.reddit.com/r/factorio/comments/1rhzdhq/you_can_improve_beacon_setup/",
+        "https://www.youtube.com/watch?v=NuzVNLc6Hi0"
+      ]
+    },
+    {
+      "id": "byproduct_closed_loop",
+      "title": "Byproduct handling and catalyst return",
+      "priority": 105,
+      "when": {
+        "byproducts_min": 1
+      },
+      "strengths": [
+        "avoids_stalls",
+        "production_cycles"
+      ],
+      "verify": [
+        "net_balance",
+        "catalyst_startup_inventory",
+        "recycle_or_sink",
+        "all_outputs_connected",
+        "sustained_simulation"
+      ],
+      "sources": [
+        "https://factoriofactoryfactory.com/",
+        "https://www.reddit.com/r/factorio/comments/1wyky4u/pretty_compact_and_modular_bioflux_design/",
+        "https://www.youtube.com/watch?v=GJcV18QzKWI"
+      ]
+    },
+    {
+      "id": "custom_inserter_reach",
+      "title": "Geometry-verified long/adjustable inserters",
+      "priority": 62,
+      "when": {
+        "custom_inserters_min": 1
+      },
+      "strengths": [
+        "long_reach",
+        "diagonal_ports"
+      ],
+      "verify": [
+        "prototype_pickup_drop_vectors",
+        "placed_runtime_vectors",
+        "rotation",
+        "belt_lane_access",
+        "research",
+        "filter_stack_speed",
+        "blueprint_custom_vectors_roundtrip"
+      ],
+      "sources": [
+        "https://wiki.factorio.com/Inserters",
+        "https://www.reddit.com/r/factorio/comments/1wyky4u/pretty_compact_and_modular_bioflux_design/"
+      ]
+    },
+    {
+      "id": "progression_smelting_tiers",
+      "title": "Research-aware smelting tier family",
+      "priority": 67,
+      "when": {
+        "item_inputs_min": 1,
+        "fluid_inputs_max": 0
+      },
+      "strengths": [
+        "starter_to_electric",
+        "safe_upgrades",
+        "consistent_ports"
+      ],
+      "verify": [
+        "source_recipe_compatibility",
+        "researched_furnace_tier",
+        "fuel_or_power_available",
+        "inserter_reach_after_upgrade",
+        "belt_lane_capacity",
+        "sustained_production_rate"
+      ],
+      "sources": [
+        "https://www.youtube.com/watch?v=43gxIi6WrYU",
+        "https://www.youtube.com/watch?v=LfGOywTuFnk",
+        "https://www.youtube.com/watch?v=u-AFp_gZ3x0"
+      ]
+    },
+    {
+      "id": "main_bus_taps",
+      "title": "Balanced main-bus input and output taps",
+      "priority": 69,
+      "when": {
+        "item_inputs_min": 2
+      },
+      "strengths": [
+        "clear_boundaries",
+        "expansion_feed",
+        "multiple_materials"
+      ],
+      "verify": [
+        "source_item_lane_identity",
+        "split_tap_direction",
+        "per_lane_flow_limits",
+        "last_consumer_not_starved",
+        "modded_items_supported",
+        "fluids_separate_if_needed"
+      ],
+      "sources": [
+        "https://www.youtube.com/watch?v=H2Pd20UjiTs",
+        "https://www.youtube.com/watch?v=_KIzlfOg3v0"
+      ]
+    },
+    {
+      "id": "city_block_boundaries",
+      "title": "User-grid city block connector module",
+      "priority": 56,
+      "when": {
+        "machine_count_min": 16
+      },
+      "strengths": [
+        "snap_grid",
+        "repeated_intersections",
+        "scalable"
+      ],
+      "verify": [
+        "user_grid_dimensions",
+        "absolute_or_relative_origin",
+        "rail_grid_parity_if_used",
+        "intersections_tested",
+        "two_adjacent_copies_connect",
+        "energy_and_fluid_boundary_ports"
+      ],
+      "sources": [
+        "https://www.youtube.com/watch?v=h3zceLuCNoM",
+        "https://www.youtube.com/watch?v=NuzVNLc6Hi0"
+      ]
+    },
+    {
+      "id": "megabase_repeated_cells",
+      "title": "Capacity-budgeted repeating megabase modules",
+      "priority": 74,
+      "when": {
+        "machine_count_min": 16
+      },
+      "strengths": [
+        "throughput_scaling",
+        "modular_science",
+        "ups_constraints"
+      ],
+      "verify": [
+        "every_stage_mass_balance",
+        "last_cell_feed_capacity",
+        "output_sinks",
+        "total_shared_input_capacity",
+        "multi_module_seam_integrity",
+        "measured_rate_and_ups"
+      ],
+      "sources": [
+        "https://www.youtube.com/watch?v=NuzVNLc6Hi0",
+        "https://www.youtube.com/watch?v=LfGOywTuFnk"
+      ]
+    },
+    {
+      "id": "fluid_output_sinks_21",
+      "title": "2.1 filtered fluid outputs and safe byproduct sinks",
+      "priority": 102,
+      "when": {
+        "fluid_outputs_min": 1
+      },
+      "strengths": [
+        "2.1_specific",
+        "observed_game_gated",
+        "advisory_until_live_proof"
+      ],
+      "verify": [
+        "fluidbox_filter_identity",
+        "no_bidirectional_mixing",
+        "rotated_and_mirrored_ports",
+        "downstream_fluid_sink",
+        "2_1_effective_rate_flow",
+        "game_pipeline_accepted"
+      ],
+      "sources": [
+        "https://www.factorio.com/blog/post/fff-442",
+        "https://lua-api.factorio.com/2.1.24/types/FluidBox.html"
+      ]
+    },
+    {
+      "id": "circuit_read_write_separation_21",
+      "title": "Red/green circuit input-output isolated control module",
+      "priority": 87,
+      "when": {
+        "circuit_controls_min": 1
+      },
+      "strengths": [
+        "2.1_specific",
+        "observed_game_gated",
+        "advisory_until_live_proof"
+      ],
+      "verify": [
+        "observed_circuit_connectors",
+        "separate_set_recipe_read_ingredients_colors",
+        "no_unwanted_feedback",
+        "lab_pipe_boiler_role_supported",
+        "native_wire_roundtrip",
+        "live_control_stability"
+      ],
+      "sources": [
+        "https://www.factorio.com/blog/post/fff-443",
+        "https://www.reddit.com/r/factorio/comments/1w0r10s/set_recipe_read_ingredients_broken/"
+      ]
+    },
+    {
+      "id": "robot_requester_provider_network_21",
+      "title": "Research-gated logistic robot input and distribution module",
+      "priority": 76,
+      "when": {
+        "robot_logistics_min": 1
+      },
+      "strengths": [
+        "2.1_specific",
+        "observed_game_gated",
+        "advisory_until_live_proof"
+      ],
+      "verify": [
+        "logistic_chest_role",
+        "requester_and_provider_filters",
+        "roboport_coverage_and_power",
+        "bot_fleet_and_charging_capacity",
+        "item_supply_and_sinks",
+        "live_steady_rate"
+      ],
+      "sources": [
+        "https://lua-api.factorio.com/2.1.24/concepts/BlueprintEntity.html",
+        "https://www.factorio.com/blog/post/fff-443"
+      ]
+    },
+    {
+      "id": "orbital_mixed_rockets_21",
+      "title": "Space Age 2.1 mixed rocket and platform request routing",
+      "priority": 95,
+      "when": {
+        "space_platform_min": 1
+      },
+      "strengths": [
+        "2.1_specific",
+        "observed_game_gated",
+        "advisory_until_live_proof"
+      ],
+      "verify": [
+        "dlc_enabled_and_surface",
+        "rocket_weight_capacity",
+        "mixed_payload_source",
+        "planet_or_platform_import_mode",
+        "provide_to_other_platforms",
+        "hub_circuit_requests",
+        "orbit_buffer_underflow"
+      ],
+      "sources": [
+        "https://www.factorio.com/blog/post/fff-441",
+        "https://www.factorio.com/blog/post/fff-449"
+      ]
+    },
+    {
+      "id": "quality_productivity_recycling_21",
+      "title": "Optional Quality and supported recycler productivity loop",
+      "priority": 78,
+      "when": {
+        "quality_enabled_min": 1
+      },
+      "strengths": [
+        "2.1_specific",
+        "observed_game_gated",
+        "advisory_until_live_proof"
+      ],
+      "verify": [
+        "quality_mod_present",
+        "recycler_mod_present_if_needed",
+        "recipe_quality_and_stack_identity",
+        "no_quality_on_asteroid_reprocessing",
+        "module_allowed_effects",
+        "waste_catalyst_mass_balance",
+        "per_quality_output_rate"
+      ],
+      "sources": [
+        "https://www.factorio.com/blog/post/fff-442",
+        "https://lua-api.factorio.com/2.1.24/concepts/BlueprintEntity.html"
+      ]
+    },
+    {
+      "id": "spoilage_time_sensitive_chain",
+      "title": "Gleba spoilage-managed production with output sink",
+      "priority": 100,
+      "when": {
+        "spoilage_min": 1
+      },
+      "strengths": [
+        "2.1_specific",
+        "observed_game_gated",
+        "advisory_until_live_proof"
+      ],
+      "verify": [
+        "spoil_ticks_by_quality",
+        "input_latency_and_buffer",
+        "spoilage_output_route",
+        "required_temperature_and_power",
+        "active_freshness_after_transport",
+        "sustained_craft_cycles"
+      ],
+      "sources": [
+        "https://www.factorio.com/blog/post/fff-449",
+        "https://mods.factorio.com/mod/pycoalprocessing"
+      ]
+    },
+    {
+      "id": "heat_power_startup_grid",
+      "title": "Reactor, heat pipe, steam and brownout-aware power network",
+      "priority": 88,
+      "when": {
+        "heat_network_min": 1
+      },
+      "strengths": [
+        "2.1_specific",
+        "observed_game_gated",
+        "advisory_until_live_proof"
+      ],
+      "verify": [
+        "heat_and_electric_connector_geometry",
+        "reactor_startup_fuel",
+        "heat_dissipation_and_capacity",
+        "fluid_and_steam_temperature",
+        "backup_circuit_wiring",
+        "steady_electrical_generation"
+      ],
+      "sources": [
+        "https://www.factorio.com/blog/post/fff-443",
+        "https://wiki.factorio.com/Version_history/2.1.0"
+      ]
+    },
+    {
+      "id": "rail_elevated_signal_blocks_21",
+      "title": "Ground/elevated rail station and collision-safe logistics",
+      "priority": 83,
+      "when": {
+        "rail_logistics_min": 1
+      },
+      "strengths": [
+        "2.1_specific",
+        "observed_game_gated",
+        "advisory_until_live_proof"
+      ],
+      "verify": [
+        "rail_layer_and_grid_parity",
+        "signals_chain_blocks",
+        "train_waypoint_deadlock",
+        "station_and_wagon_orientation",
+        "quality_wagon_capacity",
+        "fluid_wagon_pump_ports",
+        "disposable_rail_navigation"
+      ],
+      "sources": [
+        "https://wiki.factorio.com/Version_history/2.1.0",
+        "https://www.factorio.com/blog/post/fff-442"
+      ]
+    },
+    {
+      "id": "stacked_belt_and_drop_21",
+      "title": "Stacked belts and exact splitter-input/lane handoff",
+      "priority": 81,
+      "when": {
+        "stacked_transport_min": 1
+      },
+      "strengths": [
+        "2.1_specific",
+        "observed_game_gated",
+        "advisory_until_live_proof"
+      ],
+      "verify": [
+        "belt_stack_technology",
+        "per_lane_item_stacks",
+        "inserter_swing_drop_capacity",
+        "splitter_input_side_drop",
+        "flipped_assembler_lane_preserved",
+        "sustained_feed_without_backpressure"
+      ],
+      "sources": [
+        "https://www.factorio.com/blog/post/fff-442",
+        "https://www.reddit.com/r/factorio/comments/1w3lme0/inconsistent_legendary_stack_inserter_behaviour/"
+      ]
+    }
+  ],
+  "hard_gates": [
+    "prototype_identity",
+    "recipe_technology",
+    "machine_recipe_compatibility",
+    "no_collisions",
+    "connected_item_routes",
+    "connected_fluid_ports_if_needed",
+    "energy_fuel_if_needed",
+    "byproduct_sinks",
+    "capacity_vs_target"
+  ],
+  "soft_objectives": [
+    "achieved_throughput",
+    "materials_cost",
+    "belt_length",
+    "footprint",
+    "tileability",
+    "visual_readability",
+    "ups"
+  ],
+  "validation_levels": [
+    "source",
+    "exchange",
+    "geometry",
+    "capacity",
+    "physical",
+    "sustained",
+    "gui"
+  ],
+  "youtube_discovery_queries": [
+    "https://www.youtube.com/results?search_query=factorio+blueprints+tutorial",
+    "https://www.youtube.com/results?search_query=factorio+blueprints+tips+and+tricks"
+  ],
+  "workflow_references": [
+    {
+      "id": "grid_alignment",
+      "intent": "Offer off, absolute and relative placement modes only once metadata can round-trip",
+      "source": "https://www.youtube.com/watch?v=JXHsegWYaHY",
+      "validation": [
+        "grid_dimensions_preserved",
+        "offset_preserved",
+        "two_module_seams_connected"
+      ],
+      "implemented_by_skill": false
+    },
+    {
+      "id": "parameterized_templates",
+      "intent": "Reuse validated designs with user-supplied product, machine, and quantity choices",
+      "source": "https://www.youtube.com/watch?v=vvE-I5VAGoY",
+      "validation": [
+        "recipe_compatible",
+        "research_allowed",
+        "entity_footprints",
+        "fluid_port_checks",
+        "ratio_recomputed"
+      ],
+      "implemented_by_skill": false
+    },
+    {
+      "id": "blueprint_books_upgrade_planners",
+      "intent": "Organize design variants and revalidate each equipment-tier upgrade",
+      "source": "https://www.youtube.com/watch?v=T9kVLAPd7Z8",
+      "validation": [
+        "book_roundtrip",
+        "upgrade_research_gate",
+        "new_reach_and_power",
+        "production_unchanged_or_recomputed"
+      ],
+      "implemented_by_skill": false
+    },
+    {
+      "id": "bots_construction_vs_logistics",
+      "intent": "Separate blueprint construction bots from ongoing production logistics",
+      "source": "https://www.youtube.com/watch?v=T9kVLAPd7Z8",
+      "validation": [
+        "roboport_coverage",
+        "bots_researched_and_available",
+        "power_budget",
+        "chest_network_connected"
+      ],
+      "implemented_by_skill": false
+    }
+  ],
+  "user_supplied_video_research": {
+    "file": "references/user-video-playlists-20261030.md",
+    "videos": [
+      "https://www.youtube.com/watch?v=NuzVNLc6Hi0",
+      "https://www.youtube.com/watch?v=LfGOywTuFnk",
+      "https://www.youtube.com/watch?v=h3zceLuCNoM",
+      "https://www.youtube.com/watch?v=H2Pd20UjiTs",
+      "https://www.youtube.com/watch?v=_KIzlfOg3v0",
+      "https://www.youtube.com/watch?v=ECCiOjfIjXs",
+      "https://www.youtube.com/watch?v=43gxIi6WrYU"
+    ],
+    "playlists": [
+      "https://www.youtube.com/playlist?list=PLV3rF--heRVtezOneA51gRHHPIM4f3U_E",
+      "https://www.youtube.com/playlist?list=PLV3rF--heRVui8saV4FvHGUSLZaHswbaT"
+    ],
+    "level": "advisory_source_metadata_and_excerpts_not_live_testing"
+  },
+  "factorio_school_research": {
+    "file": "references/factorio-school-trupen-playlists-20261030.md",
+    "site": "https://www.factorio.school/",
+    "examples": [
+      {
+        "id": "beaconed-smelting",
+        "url": "https://www.factorio.school/view/-Ox0gKkEitE5l73t3EpM",
+        "version": "2.0.77.0"
+      },
+      {
+        "id": "tileable-smelting",
+        "url": "https://www.factorio.school/view/-OBplLLJbngDfKxZ4lX5",
+        "version": "2.0.11.3"
+      },
+      {
+        "id": "py-smelting",
+        "url": "https://www.factorio.school/view/-M6fbDTP_Q7s7sy_2aCo",
+        "version": "0.18.18.1"
+      },
+      {
+        "id": "electric-ready",
+        "url": "https://www.factorio.school/view/-Lg9s337j8oHUZfq407Y",
+        "version": "0.17.44.5"
+      },
+      {
+        "id": "space-age-book",
+        "url": "https://www.factorio.school/view/-OglzvHBH0h-t8JIZKyF",
+        "version": "2.0.72.0"
+      },
+      {
+        "id": "vulcanus-foundry",
+        "url": "https://www.factorio.school/view/-OBi8Zr6ZQ7mOehtFN0Z",
+        "version": "2.0.15.4"
+      },
+      {
+        "id": "py-blocks",
+        "url": "https://www.factorio.school/view/-P1TOcwj2cN0AafXqLaQ",
+        "version": null
+      }
+    ],
+    "usage": "metadata_only; inspiration_not_import_or_buildability"
+  },
+  "trupen_playlist_research": {
+    "file": "references/factorio-school-trupen-playlists-20261030.md",
+    "playlists": [
+      "PLdmTzXEEUupTNeJEZ68zdTbgdZ8bE8zBg",
+      "PLdmTzXEEUupQhHvpiLLnlHEzsAp1dbRBZ",
+      "PLdmTzXEEUupTMPNlxYegNu3csfiKSUSx6"
+    ],
+    "lessons": [
+      "starter_supply_and_power",
+      "space_age_surface_specific",
+      "blueprint_library",
+      "nuclear_startup"
+    ]
+  },
+  "five_factory_tips_videos": {
+    "file": "references/five-factory-tips-videos-20261030.md",
+    "video_ids": [
+      "u-AFp_gZ3x0",
+      "GJcV18QzKWI",
+      "2smJOtPXhIU",
+      "vPdUjLqC15Q",
+      "kFkv3lk9Ijs"
+    ],
+    "validation_topics": [
+      "expandable_mall_and_resource_supply",
+      "circuit_graph_and_feedback",
+      "logistic_chest_role_and_robot_coverage",
+      "typed_module_boundaries",
+      "flipped_fluidbox_connection_and_module_effects"
+    ],
+    "evidence_level": "descriptions_chapters_and_excerpt_not_full_video_proof"
+  },
+  "factorio_21_reference": {
+    "official_notes": "references/factorio-2.1-official-coverage-20261030.md",
+    "matrix": "references/factorio-2.1-coverage.json",
+    "version": "2.1.24",
+    "verification": "advisory_not_implemented_by_knowledge_alone"
+  }
+}
