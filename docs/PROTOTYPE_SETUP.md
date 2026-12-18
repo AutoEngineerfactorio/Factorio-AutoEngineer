@@ -51,7 +51,7 @@ The server must already be running with that same new password, a separate writa
 ## Run and stop
 
 ```powershell
-.\.venv\Scripts\python.exe agent/autoengineer_dashboard.py
+.\.venv\Scripts\python.exe agent/qt_desktop_entry.py
 ```
 
 Start a supervised session. Each proposed move requires Approve; Reject never dispatches movement. Stop cancels planning, approvals, movement and route recovery. Closing the dashboard uses cooperative stopping with a bounded fallback. Check for game-side stop acknowledgement, not merely a closed window. Lease expiry is 120 advancing simulation ticks; it is not a fixed wall-clock deadline.

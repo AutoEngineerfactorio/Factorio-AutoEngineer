@@ -83,6 +83,31 @@ commands.add_command("autoengineer-observe",
         end
     end)
 
+-- Save only on the host via Factorio's registered server API.
+-- A requested save is NOT a completed/durable save acknowledgement.
+commands.add_command("autoengineer-save",
+    "Request a host save for an AutoEngineer-owned multiplayer session.",
+    function(command)
+        local result = {status = "unavailable", completed = false}
+        if game.is_multiplayer() then
+            local ok, err = pcall(function() game.server_save() end)
+            if ok then
+                result.status = "requested"
+            else
+                result.reason = tostring(err)
+            end
+        else
+            result.reason = "Host save command only supported in multiplayer"
+        end
+        local payload = helpers.table_to_json(result)
+        if command.player_index then
+            local player = game.get_player(command.player_index)
+            if player then player.print(payload) end
+        else
+            rcon.print(payload)
+        end
+    end)
+
 -- Register event listeners using script.on_event (2.0+)
 script.on_event("autoengineer-human-move-up", takeover)
 script.on_event("autoengineer-human-move-down", takeover)

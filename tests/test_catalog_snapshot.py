@@ -47,7 +47,7 @@ class CatalogSnapshotTests(unittest.TestCase):
         self.assertIsNone(caps)
         self.assertEqual(status["status"],"snapshot_expired")
         lua.eval("package.loaded.observation.catalog_snapshot(1,32)")
-        cast(Any,lua.globals()).test_game.tick=20000
+        cast(Any,lua.globals()).test_game.tick=74000
         caps,status=cast(Any,lua.eval("package.loaded.observation.catalog_snapshot(2,32)"))
         self.assertIsNone(caps)
         self.assertEqual(status["status"],"snapshot_expired")
@@ -63,6 +63,104 @@ class CatalogSnapshotTests(unittest.TestCase):
         row = caps["machines"][1]
         self.assertEqual(row["energy_usage"], 150000)
         self.assertAlmostEqual(row["energy_drain"], 5000)
+        self.assertEqual(row["energy_source"], "electric")
+
+    def test_a_machine_reports_the_item_that_places_it(self):
+        """The placement mapping is read from ``place_result``.
+
+        The crafting item and the entity it places do **not** have to share
+        a name, so the mapping is read from the item prototype rather than
+        guessed from the names.
+        """
+        lua = self.runtime()
+        lua.execute("""
+            test_prototypes.entity['modded-assembler-mk02']={
+                type='assembling-machine', crafting_categories={crafting=true},
+                energy_usage=2500, name='modded-assembler-mk02',
+                get_crafting_speed=function() return 1.5 end}
+            test_prototypes.item['modded-assembler-item']={
+                name='modded-assembler-item',
+                place_result={name='modded-assembler-mk02'}}
+        """)
+        caps, _, _, _ = cast(Any, lua.eval("package.loaded.observation.catalog_snapshot(1,32)"))
+        rows = {caps["machines"][index]["name"]: caps["machines"][index]
+                for index in range(1, len(caps["machines"]) + 1)}
+        self.assertIn("modded-assembler-mk02", rows)
+        # The item name differs from the entity name on purpose.
+        self.assertEqual(rows["modded-assembler-mk02"]["placed_by"],
+                         "modded-assembler-item")
+
+    def test_runtime_tile_width_height_exported_as_size(self):
+        lua = self.runtime()
+        lua.execute("""test_prototypes.entity['modded-tile-machine']={
+            type='assembling-machine',
+            crafting_categories={crafting=true}, energy_usage=1000,
+            tile_width=3, tile_height=5,
+            get_crafting_speed=function() return 0.75 end}""")
+        caps, _, _, _ = cast(
+            Any, lua.eval("package.loaded.observation.catalog_snapshot(1,32)"))
+        rows = {caps["machines"][i]["name"]: caps["machines"][i]
+                for i in range(1, len(caps["machines"])+1)}
+        self.assertEqual(rows["modded-tile-machine"]["size"]["width"], 3)
+        self.assertEqual(rows["modded-tile-machine"]["size"]["height"], 5)
+
+    def test_infrastructure_belt_inserter_and_pole_observed(self):
+        lua = self.runtime()
+        lua.execute("""test_prototypes.entity['modded-fast-belt']={
+            name='modded-fast-belt', type='transport-belt',
+            belt_speed=0.09375, tile_width=1, tile_height=1}
+            test_prototypes.entity['modded-inserter']={
+            name='modded-inserter', type='inserter',
+            tile_width=1, tile_height=1,
+            inserter_pickup_position={x=0,y=-1},
+            inserter_drop_position={x=0,y=1}}
+            test_prototypes.entity['modded-pole']={
+            name='modded-pole', type='electric-pole',
+            tile_width=1, tile_height=1,
+            get_supply_area_distance=function() return 4 end,
+            get_max_wire_distance=function() return 9 end}
+            test_prototypes.item['belt-item']={
+            name='belt-item',place_result={name='modded-fast-belt'}}""")
+        caps, _, _, _ = cast(
+            Any, lua.eval("package.loaded.observation.catalog_snapshot(1,32)"))
+        rows = {caps["infrastructure"][i]["name"]: caps["infrastructure"][i]
+                for i in range(1, len(caps["infrastructure"])+1)}
+        self.assertEqual(rows["modded-fast-belt"]["placed_by"], "belt-item")
+        self.assertAlmostEqual(rows["modded-fast-belt"]["belt_speed"], 0.09375)
+        self.assertEqual(rows["modded-inserter"]["inserter_drop_position"]["y"], 1)
+        self.assertEqual(rows["modded-pole"]["supply_area_distance"], 4)
+        self.assertEqual(rows["modded-pole"]["max_wire_distance"], 9)
+
+    def test_runtime_fluidbox_port_positions_are_observed(self):
+        lua = self.runtime()
+        lua.execute("""test_prototypes.entity['fluid-machine']={
+            type='assembling-machine', crafting_categories={crafting=true},
+            energy_usage=1000, tile_width=3, tile_height=3,
+            get_crafting_speed=function() return 1 end,
+            fluidbox_prototypes={
+                {production_type='input',
+                 pipe_connections={{flow_direction='input',
+                    positions={{x=0,y=-2},{x=2,y=0},
+                               {x=0,y=2},{x=-2,y=0}}}}}
+            }}""")
+        caps, _, _, _ = cast(
+            Any, lua.eval("package.loaded.observation.catalog_snapshot(1,32)"))
+        rows = {caps["machines"][i]["name"]: caps["machines"][i]
+                for i in range(1, len(caps["machines"])+1)}
+        self.assertEqual(rows["fluid-machine"]["fluid_ports"][1]["index"], 1)
+        self.assertEqual(rows["fluid-machine"]["fluid_ports"][1]["positions"][1]["y"], -2)
+
+    def test_a_machine_without_an_observed_item_has_no_invented_placement(self):
+        """A missing placement is unknown, never a guessed name."""
+        lua = self.runtime()
+        lua.execute("""test_prototypes.entity.machine={type='assembling-machine',
+            crafting_categories={crafting=true}, energy_usage=2500,
+            get_crafting_speed=function() return 0.75 end}""")
+        caps, _, _, _ = cast(Any, lua.eval("package.loaded.observation.catalog_snapshot(1,32)"))
+        rows = {caps["machines"][index]["name"]: caps["machines"][index]
+                for index in range(1, len(caps["machines"]) + 1)}
+        self.assertIn("machine", rows)
+        self.assertNotIn("placed_by", rows["machine"])
 
 
     def test_large_researched_modpack_keeps_complete_technology_coverage(self):

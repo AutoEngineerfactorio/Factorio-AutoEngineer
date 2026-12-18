@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'agent'))
-from dashboard_view import entity_screen_bounds, map_scale, project, unproject, viewport_radius
+from qt_map_geometry import entity_screen_bounds, map_scale, project, unproject, viewport_radius
 
 
 class MapProjectionTests(unittest.TestCase):
@@ -64,14 +64,12 @@ class MapProjectionTests(unittest.TestCase):
         # colour, not by guessing from the entity name.
         from pathlib import Path
         root = Path(__file__).resolve().parents[1]
-        source = (root / "agent" / "dashboard_view.py").read_text(encoding="utf-8")
-        self.assertIn('if kind == "nature":', source)
-        self.assertIn("def draw_nature", source)
-        self.assertIn("def _draw_tree", source)
-        self.assertIn("def _draw_rock", source)
-        self.assertIn('tags="nature-tree"', source)
-        self.assertIn('tags="nature-rock"', source)
-        # The name-based guess is gone: classification uses observed data.
+        source = (root / "agent" / "qt_map_scene.py").read_text(encoding="utf-8")
+        self.assertIn("def nature_primitives", source)
+        self.assertIn('if kind == "tree":', source)
+        self.assertIn('elif kind == "rock":', source)
+        self.assertIn("tree_canopy_tiles", source)
+        self.assertIn("rock_shape", source)
         self.assertNotIn('"rock" in name', source)
 
         nature = (root / "agent" / "dashboard_nature_layers.py").read_text(encoding="utf-8")

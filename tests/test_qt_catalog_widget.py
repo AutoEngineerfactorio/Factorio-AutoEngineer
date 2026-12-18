@@ -76,6 +76,37 @@ class CatalogWidgetTests(unittest.TestCase):
         self.assertEqual(
             self.widget.machine_table.item(0, 0).text(), "assembling-machine-2")
 
+    def test_only_unlocked_visible_recipes_are_displayed(self):
+        recipes = [
+            {"name": "unlocked", "enabled": True, "hidden": False},
+            {"name": "locked", "enabled": False, "hidden": False},
+            {"name": "hidden", "enabled": True, "hidden": True},
+            {"name": "unknown", "hidden": False},
+        ]
+        self.widget.unlocked_only = True
+        self.widget.set_frame(frame(recipes))
+        self.assertEqual(self.widget.recipe_table.rowCount(), 1)
+        self.assertEqual(self.widget.recipe_table.item(0, 0).text(), "unlocked")
+        self.widget.search.setText("locked")
+        self.assertEqual(self.widget.recipe_table.rowCount(), 1)
+        self.widget.search.setText("hidden")
+        self.assertEqual(self.widget.recipe_table.rowCount(), 0)
+
+    def test_unlocked_only_machine_list_requires_enabled_build_recipe(self):
+        source = frame([
+            {"name": "assembler-recipe", "enabled": True, "hidden": False,
+             "products": [{"type": "item", "name": "assembling-machine-2"}]},
+            {"name": "locked-machine-recipe", "enabled": False, "hidden": False,
+             "products": [{"type": "item", "name": "locked-machine"}]},
+        ])
+        source["capabilities"]["machines"][0]["placed_by"] = "assembling-machine-2"
+        source["capabilities"]["machines"].append({"name": "locked-machine", "placed_by": "locked-machine"})
+        self.widget.unlocked_only = True
+        self.widget.set_frame(source)
+        self.assertEqual(self.widget.machine_table.rowCount(), 1)
+        self.assertEqual(
+            self.widget.machine_table.item(0, 0).text(), "assembling-machine-2")
+
     def test_a_missing_catalog_is_not_rendered_as_an_empty_complete_catalog(self):
         self.widget.set_frame(None)
         self.assertEqual(self.widget.recipe_table.rowCount(), 0)
@@ -270,3 +301,23 @@ class CatalogWidgetTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlacementMappingRegression(unittest.TestCase):
+    def test_differently_named_placement_item_unlocks_machine(self):
+        from dataclasses import replace
+
+        from qt_catalog import CatalogSnapshot
+        from qt_catalog_widget import unlocked_machines
+        snapshot = CatalogSnapshot(
+            recipes=({"name": "make-building", "enabled": True,
+                      "products": [{"name": "special-building-item", "type": "item"}]},),
+            machines=({"name": "special-machine-entity",
+                       "placed_by": "special-building-item"},),
+            research=(), status="assembled", detail="", state="observed",
+            total_count=1, total_pages=1, page=1, truncated=False,
+            source_fingerprint="test", game_version="2.1.23", force="player",
+            surface="nauvis", tick=1)
+        self.assertEqual(len(unlocked_machines(snapshot)), 1)
+        self.assertEqual(unlocked_machines(replace(
+            snapshot, machines=({"name": "special-machine-entity"},))), ())

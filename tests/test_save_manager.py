@@ -6,7 +6,6 @@ They are fixtures, not Factorio data, and no game is ever started.
 from __future__ import annotations
 
 import json
-import os
 import sys
 import unittest
 import zipfile

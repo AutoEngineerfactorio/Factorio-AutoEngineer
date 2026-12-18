@@ -16,7 +16,8 @@ def catalog():
         "ingredients": [{"type": "item", "name": "ore", "amount": 2}],
         "products": [{"type": "item", "name": "plate", "amount": 1}]},),
         machines=({"name": "machine", "crafting_categories": ["crafting"],
-                   "crafting_speed": 1, "energy_usage": 100},), research=(),
+                   "crafting_speed": 1, "energy_usage": 100,
+                   "placed_by": "plate"},), research=(),
         status="assembled", detail="fixture", state="observed", total_count=1,
         total_pages=1, page=1, truncated=False, source_fingerprint="fixture",
         game_version="2.1.23", force="player", surface="nauvis", tick=1)
@@ -36,6 +37,69 @@ class ObservedFlowTests(unittest.TestCase):
         self.assertEqual(result["machines"], {"make @ machine": 1})
         self.assertEqual(result["working_watts_excluding_unknown_drain"], 100)
         self.assertEqual(result["source_fingerprint"], "fixture")
+
+    def test_partial_chain_never_claims_full_estimate(self):
+        source = replace(catalog(), status="partial", total_count=3)
+        result = solve_observed_flow(
+            source, FlowRequest({"item:plate": 2}, {"item:ore": 4}),
+            allow_partial=True)
+        self.assertTrue(result["partial_catalog"])
+        self.assertEqual(result["status"], "partial_estimate")
+        self.assertIn("missing catalog pages", result["reason"])
+
+    def test_locked_recipe_cannot_be_used_as_intermediate(self):
+        source = catalog()
+        locked = {"name": "locked-ore", "enabled": False, "hidden": False,
+                  "category": "crafting", "crafting_time": 1,
+                  "ingredients": [{"type": "item", "name": "seed", "amount": 1}],
+                  "products": [{"type": "item", "name": "ore", "amount": 1}]}
+        source = replace(source, recipes=source.recipes + (locked,), total_count=2)
+        result = solve_observed_flow(
+            source, FlowRequest({"item:plate": 1}, {"item:seed": 10}))
+        self.assertNotEqual(result["status"], "estimated")
+
+    def test_explicit_unresearched_unlock_excludes_recipe(self):
+        source = catalog()
+        recipe = dict(source.recipes[0],
+                      unlock_technologies=[{"name": "automation-2", "researched": False}])
+        source = replace(source, recipes=(recipe,))
+        result = solve_observed_flow(
+            source, FlowRequest({"item:plate": 1}, {"item:ore": 4}))
+        self.assertEqual(result["status"], "infeasible")
+        self.assertIn("make", result["adapter_exclusions"])
+        allowed = replace(source, research=("automation-2",))
+        self.assertEqual(solve_observed_flow(
+            allowed, FlowRequest({"item:plate": 1}, {"item:ore": 4}))["status"],
+            "estimated")
+
+    def test_machine_requires_researched_placement_recipe(self):
+        source = catalog()
+        machine = dict(source.machines[0], placed_by="machine-item")
+        building = {
+            "name": "craft-machine-item", "enabled": True, "hidden": False,
+            "category": "crafting", "crafting_time": 1,
+            "ingredients": [{"type": "item", "name": "ore", "amount": 1}],
+            "products": [{"type": "item", "name": "machine-item", "amount": 1}],
+            "unlock_technologies": [{"name": "machine-research"}],
+        }
+        locked = replace(source, machines=(machine,),
+                         recipes=source.recipes + (building,), total_count=2)
+        request = FlowRequest({"item:plate": 1}, {"item:ore": 10})
+        blocked = solve_observed_flow(locked, request)
+        self.assertEqual(blocked["status"], "infeasible")
+        unlocked = replace(locked, research=("machine-research",))
+        result = solve_observed_flow(unlocked, request)
+        self.assertEqual(result["status"], "estimated")
+        self.assertEqual(result["machines"], {"make @ machine": 1})
+
+    def test_machine_without_observed_placement_mapping_is_not_buildable(self):
+        source = replace(catalog(), machines=({
+            "name": "machine", "crafting_categories": ["crafting"],
+            "crafting_speed": 1, "energy_usage": 100,
+        },))
+        result = solve_observed_flow(
+            source, FlowRequest({"item:plate": 1}, {"item:ore": 10}))
+        self.assertEqual(result["status"], "infeasible")
 
     def test_stale_catalog_is_rejected(self):
         with self.assertRaises(ValueError):

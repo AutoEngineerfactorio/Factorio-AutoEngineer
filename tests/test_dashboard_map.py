@@ -6,7 +6,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent"))
 from dashboard_feed import PREFIX, DashboardFeed, parse_frame, snapshot
-from dashboard_view import project, terrain_color
+from qt_map_geometry import project, terrain_color
 
 
 def frame() -> dict[str, Any]:

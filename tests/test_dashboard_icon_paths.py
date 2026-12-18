@@ -6,8 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent"))
-from dashboard_icons import ICON_PACKAGES
-from dashboard_view import factorio_data_root, icon_candidates
+from dashboard_icons import ICON_PACKAGES, factorio_data_root, icon_candidates
 
 
 class DashboardIconPaths(unittest.TestCase):

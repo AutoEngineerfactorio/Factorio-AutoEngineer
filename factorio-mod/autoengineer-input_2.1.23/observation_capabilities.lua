@@ -660,7 +660,9 @@ do
                             crafting_time, category)}
                 end
             end
-            local truncated = research_truncated or unlock_data_truncated or #mod_names > 32
+            -- Only 32 mod names are shown in the UI summary. More installed
+            -- mods do not imply missing recipes, research or machine data.
+            local truncated = research_truncated or unlock_data_truncated
             -- The machine catalog is what turns a recipe category
             -- into an actual machine. It is read from the game's
             -- own entity prototypes, so vanilla, Space Age and
@@ -669,8 +671,11 @@ do
             -- keeps an unknown speed and energy, and the planner
             -- refuses to invent either.
             local machines, machines_truncated = {}, false
+            local infrastructure, infrastructure_truncated = {}, false
             if context and context.machines then
                 machines, machines_truncated = context.machines, context.machines_truncated
+                infrastructure = context.infrastructure or {}
+                infrastructure_truncated = context.infrastructure_truncated or false
             else
             do
                 -- Factorio 2.1.23 exposes the prototype tables
@@ -697,6 +702,29 @@ do
                     end)
                     if ok then return value end
                     return nil
+                end
+                -- The item that places an entity is the authoritative
+                -- item-to-entity mapping. Factorio 2.1.23 declares
+                -- LuaItemPrototype.place_result as a LuaEntityPrototype,
+                -- so the index is read from the item prototypes and never
+                -- guessed from the names. A modded machine whose item
+                -- name differs from its entity name is therefore mapped
+                -- correctly, and a machine with no observed item keeps an
+                -- unknown placement instead of an invented one.
+                local placed_by = {}
+                local item_prototypes = prototypes and prototypes.item or {}
+                for item_name in pairs(item_prototypes) do
+                    local placed = member(item_prototypes[item_name],
+                        "place_result")
+                    if placed then
+                        local entity_name = member(placed, "name")
+                        if type(entity_name) == "string" and #entity_name >= 1
+                            and #entity_name <= 128 then
+                            if placed_by[entity_name] == nil then
+                                placed_by[entity_name] = item_name
+                            end
+                        end
+                    end
                 end
                 local machine_names = {}
                 for name in pairs(entity_prototypes) do
@@ -767,10 +795,20 @@ do
                     if categories then
                         local row = {name=name,
                             crafting_categories=categories}
+                        -- The crafting item that places this machine, when
+                        -- the game declares one. The planner uses it to
+                        -- place the machine and to report an unknown
+                        -- placement honestly.
+                        local placing_item = placed_by[name]
+                        if type(placing_item) == "string" and #placing_item >= 1
+                            and #placing_item <= 128 then
+                            row.placed_by = placing_item
+                        end
                         if speed_known then row.crafting_speed = speed end
                         -- Runtime power is J/tick; the wire contract uses watts.
                         if energy_known then row.energy_usage = energy * 60 end
                         local electric = member(prototype, "electric_energy_source_prototype")
+                        if electric then row.energy_source="electric" end
                         local drain = electric and member(electric, "drain")
                         if type(drain) == "number" and drain == drain
                             and drain >= 0 and drain < math.huge then
@@ -828,20 +866,61 @@ do
                         -- or unusable size is simply not reported: the
                         -- planner then refuses to place that machine
                         -- instead of guessing a footprint.
-                        local size = member(prototype, "size")
-                        if type(size) == "table" then
-                            local width = member(size, "x")
-                                or member(size, "width")
-                            local height = member(size, "y")
-                                or member(size, "height")
-                            if type(width) == "number" and type(height) == "number"
-                                and width >= 1 and height >= 1
-                                and width == math.floor(width)
-                                and height == math.floor(height)
-                                and width ~= math.huge and height ~= math.huge
-                                and width <= 64 and height <= 64 then
-                                row.size = {width=width, height=height}
+                        -- Verified 2.1.23 LuaEntityPrototype fields:
+                        -- tile_width and tile_height. There is no runtime
+                        -- prototype.size field; refusing to infer footprint
+                        -- from a name avoids invalid layout certification.
+                        local width = member(prototype, "tile_width")
+                        local height = member(prototype, "tile_height")
+                        if type(width) == "number" and type(height) == "number"
+                            and width >= 1 and height >= 1
+                            and width == math.floor(width)
+                            and height == math.floor(height)
+                            and width <= 64 and height <= 64
+                            and width * height <= 64 then
+                            row.size = {width=width, height=height}
+                        end
+                        -- Runtime 2.1.23 LuaFluidBoxPrototype ports.
+                        -- This is bounded read-only geometry; the routing
+                        -- engine must resolve each fluid to a specific port.
+                        local boxes = member(prototype, "fluidbox_prototypes")
+                        if type(boxes) == "table" and #boxes <= 32 then
+                            local ports = {}
+                            for box_index, box in ipairs(boxes) do
+                                local connections = member(box, "pipe_connections")
+                                if type(connections) == "table" and #connections <= 8 then
+                                    for _, conn in ipairs(connections) do
+                                        local positions=member(conn,"positions")
+                                        local flow=member(conn,"flow_direction")
+                                        local box_type=member(box,"production_type")
+                                        if type(positions)=="table"
+                                            and type(flow)=="string"
+                                            and type(box_type)=="string"
+                                            and #positions<=4 then
+                                            local points={}
+                                            for _, point in ipairs(positions) do
+                                                local x,y=member(point,"x"),member(point,"y")
+                                                if type(x)=="number" and type(y)=="number"
+                                                    and math.abs(x)<=64 and math.abs(y)<=64 then
+                                                    points[#points+1]={x=x,y=y}
+                                                end
+                                            end
+                                            if #points==#positions and #points>0 then
+                                                local port={index=box_index,
+                                                    production_type=box_type,
+                                                    flow_direction=flow,
+                                                    positions=points}
+                                                local filter=member(box,"filter")
+                                                if type(filter)=="string" then
+                                                    port.filter=filter
+                                                end
+                                                ports[#ports+1]=port
+                                            end
+                                        end
+                                    end
+                                end
                             end
+                            if #ports>0 then row.fluid_ports=ports end
                         end
                         -- The orientation the machine is placed in. A
                         -- prototype declares the directions it supports;
@@ -926,14 +1005,165 @@ do
                         machines[#machines+1] = row
                     end
                 end
+            -- Bounded observed infrastructure, never hardcoded names.
+            -- Export only prototypes recognized by the 2.1.23 runtime API.
+            local types = {
+                ["transport-belt"]=true, ["underground-belt"]=true,
+                ["splitter"]=true, ["inserter"]=true,
+                ["pipe"]=true, ["pipe-to-ground"]=true,
+                ["pump"]=true, ["electric-pole"]=true,
+                ["generator"]=true, ["burner-generator"]=true,
+                ["loader"]=true, ["loader-1x1"]=true,
+            }
+            local ordered = {}
+            for name, proto in pairs(entity_prototypes) do
+                if types[member(proto, "type")] then
+                    ordered[#ordered+1] = name
+                end
             end
-            if context then context.machines, context.machines_truncated = machines, machines_truncated end
+            table.sort(ordered)
+            for _, name in ipairs(ordered) do
+                if #infrastructure >= 4096 then
+                    infrastructure_truncated = true
+                    break
+                end
+                local proto = entity_prototypes[name]
+                local row = {name=name, type=member(proto,"type")}
+                if row.type == "pipe-to-ground" then
+                    local underground_type = member(proto,"type_detail")
+                    if type(underground_type)=="string" then
+                        row.type_detail=underground_type
+                    end
+                    local max_distance = member(proto,"max_distance")
+                    if type(max_distance)=="number" and max_distance>=0 then
+                        row.max_distance=max_distance
+                    end
+                end
+                if row.type == "pump" or row.type == "storage-tank" then
+                    local boxes = member(proto,"fluidbox_prototypes")
+                    if type(boxes)=="table" and #boxes<=32 then
+                        local ports={}
+                        for box_index, box in ipairs(boxes) do
+                            local connections=member(box,"pipe_connections")
+                            if type(connections)=="table" and #connections<=8 then
+                                for _, conn in ipairs(connections) do
+                                    local positions=member(conn,"positions")
+                                    local flow=member(conn,"flow_direction")
+                                    local box_type=member(box,"production_type")
+                                    if type(positions)=="table" and type(flow)=="string"
+                                        and type(box_type)=="string" and #positions<=4 then
+                                        local points={}
+                                        for _, point in ipairs(positions) do
+                                            local x,y=member(point,"x"),member(point,"y")
+                                            if type(x)=="number" and type(y)=="number"
+                                                and math.abs(x)<=64 and math.abs(y)<=64 then
+                                                points[#points+1]={x=x,y=y}
+                                            end
+                                        end
+                                        if #points==#positions and #points>0 then
+                                            local port={index=box_index,
+                                                production_type=box_type,
+                                                flow_direction=flow,
+                                                positions=points}
+                                            local filter=member(box,"filter")
+                                            if type(filter)=="string" then port.filter=filter end
+                                            ports[#ports+1]=port
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                        if #ports>0 then row.fluid_ports=ports end
+                    end
+                end
+                local width, height = member(proto,"tile_width"), member(proto,"tile_height")
+                if type(width)=="number" and type(height)=="number"
+                    and width>=1 and height>=1 and width<=64 and height<=64
+                    and width==math.floor(width) and height==math.floor(height)
+                    and width*height<=64 then
+                    row.size={width=width,height=height}
+                end
+                local placing = placed_by[name]
+                if type(placing)=="string" then row.placed_by=placing end
+                local belt_speed = member(proto,"belt_speed")
+                if type(belt_speed)=="number" and belt_speed>0 then
+                    row.belt_speed=belt_speed
+                end
+                if row.type == "underground-belt" then
+                    local underground_type = member(proto,"type_detail")
+                    if type(underground_type)=="string" then
+                        row.type_detail=underground_type
+                    end
+                    local max_distance = member(proto,"max_distance")
+                    if type(max_distance)=="number" and max_distance>=0 then
+                        row.max_distance=max_distance
+                    end
+                end
+                local method = member(proto,"get_supply_area_distance")
+                if type(method)=="function" then
+                    local ok, distance=pcall(method, proto)
+                    if ok and type(distance)=="number" and distance>=0 then
+                        row.supply_area_distance=distance
+                    end
+                end
+                local reach_method = member(proto,"get_max_wire_distance")
+                if type(reach_method)=="function" then
+                    local ok, distance=pcall(reach_method, proto)
+                    if ok and type(distance)=="number" and distance>0 then
+                        row.max_wire_distance=distance
+                    end
+                end
+                -- Factorio 2.1.23 declares get_max_energy_production on
+                -- LuaEntityPrototype. The runtime value is watts and is
+                -- observed only when the prototype exposes the method.
+                -- A generator without this observation stays unknown.
+                local production_method = member(proto,
+                    "get_max_energy_production")
+                if type(production_method)=="function" then
+                    local ok, watts=pcall(production_method, proto)
+                    if ok and type(watts)=="number" and watts==watts
+                        and watts>=0 and watts<math.huge then
+                        row.max_energy_production_watts=watts
+                        row.generator=true
+                    end
+                end
+                if row.type == "inserter" then
+                    local adjustable=member(proto,"allow_custom_vectors")
+                    if type(adjustable)=="boolean" then
+                        row.allow_custom_vectors=adjustable
+                    end
+                end
+                for _, key in ipairs({"inserter_pickup_position",
+                                       "inserter_drop_position"}) do
+                    local pos=member(proto,key)
+                    if pos then
+                        -- Factorio Vector may be exposed as numeric [1],[2]
+                        -- rather than named x,y. Preserve observed zeros.
+                        local x,y=member(pos,"x"),member(pos,"y")
+                        if x == nil then x=member(pos,1) end
+                        if y == nil then y=member(pos,2) end
+                        if type(x)=="number" and type(y)=="number"
+                            and x==x and y==y
+                            and math.abs(x)<=64 and math.abs(y)<=64 then
+                            row[key]={x=x,y=y}
+                        end
+                    end
+                end
+                infrastructure[#infrastructure+1]=row
+            end
+            end
+            end
+            if context then
+                context.machines, context.machines_truncated = machines, machines_truncated
+                context.infrastructure=infrastructure
+                context.infrastructure_truncated=infrastructure_truncated
             end
             catalog_status.fingerprint_nodes = canonical_nodes
             catalog_status.fingerprint_bytes = hash_bytes
             catalog_status.fingerprint_string_bytes = canonical_bytes
             catalog_status.fingerprint_complete = fingerprint_complete
             catalog_status.coverage_complete = not truncated and not machines_truncated
+                and not infrastructure_truncated
                 and #recipes + #excluded == last - first + 1
             local fingerprint
             if fingerprint_complete then
@@ -944,10 +1174,15 @@ do
             capabilities = {
                 schema=1,game_version=game_version,force=force.name,surface=surface.name,
                 tick=game.tick,research=research,enabled_content=enabled_content,
-                truncated=truncated or recipes_truncated or machines_truncated,
+                -- Unsupported recipe shapes are explicitly listed in
+                -- excluded; do not confuse accounted exclusions with a
+                -- truncated export. Other missing data still fails closed.
+                truncated=truncated or machines_truncated
+                    or infrastructure_truncated,
                 recipes=recipes,
                 excluded=excluded,
                 machines=machines,
+                infrastructure=infrastructure,
                 source_fingerprint=fingerprint}
         end
     end
@@ -991,7 +1226,7 @@ function observation.catalog_snapshot(page, page_size)
     local cached = catalog_snapshot_cache
     if not cached or cached.caps.force ~= player.force.name
         or cached.caps.surface ~= character.surface.name
-        or game.tick < cached.caps.tick or game.tick - cached.caps.tick > 18000 then
+        or game.tick < cached.caps.tick or game.tick - cached.caps.tick > (72000 * math.max(1, math.min(64, game.speed or 1))) then
         return nil, {status="snapshot_expired"}
     end
     local pages = math.ceil(#cached.records / page_size)

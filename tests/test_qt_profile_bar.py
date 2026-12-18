@@ -162,7 +162,7 @@ class ProfileBarTests(unittest.TestCase):
         self.bar.reload()
         self.assertFalse(self.bar.stop_button.isEnabled())
         self.assertFalse(self.bar.launch_button.isEnabled())
-        self.assertIn("outside AutoEngineer", self.bar.state.text())
+        self.assertIn("not dashboard-owned", self.bar.state.text())
 
     # -- actions ---------------------------------------------------------
 

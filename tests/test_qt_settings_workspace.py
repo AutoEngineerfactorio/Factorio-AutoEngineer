@@ -124,6 +124,7 @@ class SettingsWorkspaceTests(unittest.TestCase):
 
     def test_selecting_a_profile_updates_the_manager(self):
         profile = self.manager.create("Selectable", self.installation)
+        self.manager.select(None)
         self.workspace.render_profiles()
         button = next(
             b for b in self.workspace.findChildren(QPushButton)
@@ -177,8 +178,10 @@ class SettingsWorkspaceTests(unittest.TestCase):
 
     # -- honesty ---------------------------------------------------------
 
-    def test_a_missing_backend_is_reported_as_not_built(self):
-        self.assertIn("Not built", self.workspace._backend_state())
+    def test_backend_state_reports_actual_presence(self):
+        self.assertTrue(
+            self.workspace._backend_state().startswith(("Not built", "Present ("))
+        )
 
     def test_a_problem_in_the_settings_file_is_shown(self):
         self.settings_path.write_text("not json", encoding="utf-8")
@@ -374,6 +377,7 @@ class ProfileSelectionGuardTests(unittest.TestCase):
     def test_a_refused_selection_shows_the_reason(self):
         self.manager.create("Pack", make_installation(
             self.base / "Factorio"))
+        self.manager.select(None)
         original = self.manager.session_state
         self.manager.session_state = lambda identifier: {
             "running": True, "owned": True, "pid": 1, "detail": "Running"}

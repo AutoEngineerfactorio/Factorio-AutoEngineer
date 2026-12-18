@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent"))
-from dashboard_view import inventory_columns, inventory_fingerprint
+from dashboard_inventory import inventory_columns, inventory_fingerprint
 
 
 class InventoryLayoutTests(unittest.TestCase):

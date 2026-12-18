@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 #: The Factorio version this AutoEngineer build supports.
-SUPPORTED_GAME_VERSION = "2.1.23"
+SUPPORTED_GAME_VERSION = "2.1.24"
 
 #: The profile file name inside a profile directory.
 PROFILE_FILE = "profile.json"
@@ -1015,29 +1015,37 @@ class ProfileManager:
                 "switching to another profile")
 
     def session_state(self, identifier: str) -> Mapping[str, Any] | None:
-        """Return the state of the profile's game session, if it has one.
+        """Only a process using THIS profile can block selection.
 
-        The state is read from the live session. A profile whose session
-        cannot be inspected reports nothing, so a broken session never
-        blocks the user.
+        A separate headless server or another installation must not make
+        every profile appear busy. This is strictly read-only.
         """
         try:
-            from factorio_session import GameSession
+            import psutil
 
             profile = self.load(identifier)
-        except Exception:
+            expected_config = (profile.config_directory / "config.ini").resolve()
+            expected_mods = profile.mods_directory.resolve()
+            for process in psutil.process_iter(["pid", "name", "cmdline"]):
+                try:
+                    if (process.info.get("name") or "").lower() != "factorio.exe":
+                        continue
+                    args = process.info.get("cmdline") or []
+                    if "--config" not in args or "--mod-directory" not in args:
+                        continue
+                    config = Path(args[args.index("--config") + 1]).resolve()
+                    mods = Path(args[args.index("--mod-directory") + 1]).resolve()
+                    if config == expected_config and mods == expected_mods:
+                        return {"running": True, "owned": False,
+                                "pid": process.info["pid"],
+                                "detail": "Profile process is active"}
+                except (OSError, ValueError, IndexError, psutil.Error):
+                    continue
+        except (OSError, ImportError, ProfileError):
             return None
-        try:
-            state = GameSession(profile).state()
-        except Exception:
-            return None
-        return {
-            "running": bool(state.running),
-            "owned": bool(state.owned),
-            "pid": state.pid,
-            "detail": state.detail,
-        }
-
+        return {"running": False, "owned": False, "pid": None,
+                "detail": "No matching profile process"}
+ 
     def _selection_path(self) -> Path:
         return self.root / "selected.json"
 

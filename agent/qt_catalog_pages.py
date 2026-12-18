@@ -90,6 +90,7 @@ class CatalogPage:
     game_version: str | None = None
     force: str | None = None
     surface: str | None = None
+    infrastructure: tuple[Mapping[str, Any], ...] = ()
 
     @property
     def empty(self) -> bool:
@@ -187,6 +188,7 @@ def page_from_frame(frame: Mapping[str, Any] | None, *, page: int = 1
         force=capabilities.get("force"), surface=capabilities.get("surface"),
         machines=machines,
         research=research,
+        infrastructure=_rows(capabilities.get("infrastructure"), 8192),
         total_count=_bounded_int(status.get("total_count")),
         total_pages=_bounded_int(status.get("total_pages")),
         page_size=_bounded_int(status.get("page_size")),
@@ -389,9 +391,11 @@ class CatalogPager:
         recipes: list[Mapping[str, Any]] = []
         exclusions: dict[str, Mapping[str, Any]] = {}
         machines: list[Mapping[str, Any]] = []
+        infrastructure: list[Mapping[str, Any]] = []
         research: list[str] = []
         seen_recipes: set[str] = set()
         seen_machines: set[str] = set()
+        seen_infrastructure: set[str] = set()
         seen_research: set[str] = set()
 
         for page in loaded:
@@ -413,6 +417,11 @@ class CatalogPager:
                 machines.append(row)
                 if len(machines) >= MAX_ASSEMBLED_ROWS:
                     break
+            for row in page.infrastructure:
+                key = row.get("name")
+                if isinstance(key, str) and key and key not in seen_infrastructure:
+                    seen_infrastructure.add(key)
+                    infrastructure.append(row)
             for name in page.research:
                 if name in seen_research:
                     continue
@@ -451,6 +460,7 @@ class CatalogPager:
             recipes=tuple(recipes), excluded=tuple(exclusions.values()),
             research=tuple(research),
             machines=tuple(machines),
+            infrastructure=tuple(infrastructure),
             status="assembled",
             detail=detail,
             state="observed",

@@ -2,6 +2,11 @@
 return function(observation, tick)
     local job, cache, failure = nil, nil, nil
     local batch_size = 32
+    -- Permit large Pyanodons catalogs to finish and then export all pages.
+    -- Expiry is measured in simulated ticks and scales with game.speed.
+    local function lifetime_ticks()
+        return 72000 * math.max(1, math.min(64, game.speed or 1))
+    end
     local function owner(state)
         local player, character = observation.observed_player()
         return player and character and player == state.player
@@ -10,7 +15,7 @@ return function(observation, tick)
     end
     local function advance()
         if not job then return end
-        if not owner(job) or tick() - job.started > 18000 then
+        if not owner(job) or tick() - job.started > lifetime_ticks() then
             job, failure = nil, "snapshot_changed"
             return
         end
@@ -65,7 +70,7 @@ return function(observation, tick)
             return nil, {status="unavailable"}
         end
         if cache and (not owner(cache) or tick() < cache.caps.tick
-            or tick() - cache.caps.tick > 18000) then cache = nil end
+            or tick() - cache.caps.tick > lifetime_ticks()) then cache = nil end
         if job and not owner(job) then job, failure = nil, "snapshot_changed" end
         if failure then
             local reason = failure

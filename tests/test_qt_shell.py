@@ -199,9 +199,11 @@ class ShellWindowTests(unittest.TestCase):
             {"schema": 1, "profile": "vanilla-2.1.23", "gameVersion": "2.1.23"})
         self.assertIn("vanilla-2.1.23", self.window.header.profile.text())
 
-    def test_the_profile_says_unknown_when_it_was_not_observed(self):
+    def test_unobserved_frame_keeps_the_selected_profile(self):
+        # The launcher knows its selected profile independently of telemetry.
+        before = self.window.header.profile.text()
         self.window.apply_frame({"schema": 1})
-        self.assertIn("unknown", self.window.header.profile.text().lower())
+        self.assertEqual(self.window.header.profile.text(), before)
 
     def test_absent_metrics_are_not_rendered_as_zero(self):
         self.window.apply_frame({"schema": 1})
@@ -902,6 +904,107 @@ class LiveObservationTests(unittest.TestCase):
                     called.add(function.id)
         for forbidden in ("call_tool", "send_command", "place_entity",
                           "execute_command", "rcon"):
+            self.assertNotIn(forbidden, called)
+
+
+@unittest.skipUnless(QT_AVAILABLE, "PySide6 is not installed")
+class ResearchObservationRoutingTests(unittest.TestCase):
+    """The observed research document reaches the Research workspace."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.window = qt_shell.ShellWindow()
+
+    def tearDown(self):
+        self.window.close()
+        self.window.deleteLater()
+
+    @staticmethod
+    def _observation():
+        import tempfile
+        from pathlib import Path
+
+        from research_observation import build_observation
+
+        document = {
+            "save_id": "9464-519638285",
+            "mod_signature": "base=2.1.23;autoengineer-input=2.1.23",
+            "tick": 217140,
+            "active": "logistics",
+            "progress": 0.25,
+            "queue": ["logistics"],
+            "technologies": [
+                {"name": "automation", "researched": True, "enabled": True,
+                 "visible": False, "level": 1, "prerequisites": [],
+                 "ingredients": [{"name": "automation-science-pack",
+                                  "amount": 1}],
+                 "count": 100, "time": 600.0},
+                {"name": "logistics", "researched": False, "enabled": True,
+                 "visible": False, "level": 1,
+                 "prerequisites": ["automation"],
+                 "ingredients": [{"name": "logistic-science-pack",
+                                  "amount": 1}],
+                 "count": 200, "time": 1200.0},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "research.json"
+            path.write_text("{}", encoding="utf-8")
+            return build_observation(document, path=path)
+
+    def test_an_observation_reaches_the_research_workspace(self):
+        self.window._apply_research_observation(self._observation())
+        widget = self.window.research_widget()
+        names = [widget.available.item(i, 0).text()
+                 for i in range(widget.available.rowCount())]
+        self.assertIn("automation", names)
+        self.assertIn("logistics", names)
+        self.assertIn("9464-519638285", widget.status.text())
+
+    def test_the_observed_game_queue_is_shown(self):
+        self.window._apply_research_observation(self._observation())
+        widget = self.window.research_widget()
+        rendered = [widget.game_queue.item(i).text()
+                    for i in range(widget.game_queue.count())]
+        self.assertTrue(any("logistics" in line for line in rendered))
+
+    def test_a_missing_observation_reports_that_it_is_missing(self):
+        self.window._apply_research_observation(None)
+        widget = self.window.research_widget()
+        self.assertIn("No fresh research observation", widget.status.text())
+
+    def test_the_busy_flag_is_released_on_the_ui_thread(self):
+        """A finished loader must never block the next probe."""
+        self.window._research_busy = True
+        self.window._apply_research_observation(self._observation())
+        self.assertFalse(self.window._research_busy)
+
+    def test_the_busy_flag_is_released_even_without_an_observation(self):
+        self.window._research_busy = True
+        self.window._apply_research_observation(None)
+        self.assertFalse(self.window._research_busy)
+
+    def test_the_research_path_adds_no_gameplay_write_path(self):
+        """Routing an observation must not add a gameplay command."""
+        import ast
+
+        path = os.path.join(
+            os.path.dirname(__file__), "..", "agent", "qt_shell.py")
+        with open(path, encoding="utf-8") as handle:
+            tree = ast.parse(handle.read(), filename=path)
+        called = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                function = node.func
+                if isinstance(function, ast.Attribute):
+                    called.add(function.attr)
+                elif isinstance(function, ast.Name):
+                    called.add(function.id)
+        for forbidden in ("add_research", "cancel_current_research",
+                          "script_trigger_research", "research_all_technologies"):
             self.assertNotIn(forbidden, called)
 
 

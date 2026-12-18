@@ -58,6 +58,7 @@ class FakeSession:
 class SavesWorkspaceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        assert QApplication is not None
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):
@@ -124,6 +125,19 @@ class SavesWorkspaceTests(unittest.TestCase):
         self.workspace.sort.setCurrentText("Name")
         self.assertEqual(self.workspace.table.item(0, 0).text(), "a.zip")
 
+    def test_native_factorio_binary_save_is_loadable_without_json_level(self):
+        target = self.profile.saves_directory / "native.zip"
+        with zipfile.ZipFile(target, "w") as archive:
+            archive.writestr("native/control.lua", "-- game control")
+            archive.writestr("native/level-init.dat", b"binary-level")
+            archive.writestr("native/script.dat", b"binary-script")
+            archive.writestr("native/description.json", '{"is-main-game":true}')
+        self.workspace.reload()
+        self.workspace.table.selectRow(0)
+        self.assertEqual(self.workspace.selected, "native.zip")
+        self.assertTrue(self.workspace.load_button.isEnabled())
+        self.assertEqual(self.workspace.saves[0].problem, None)
+
     def test_a_broken_save_is_shown_with_its_problem(self):
         (self.profile.saves_directory / "broken.zip").write_bytes(b"junk")
         self.workspace.reload()
@@ -138,6 +152,29 @@ class SavesWorkspaceTests(unittest.TestCase):
         self.workspace.table.selectRow(0)
         self.workspace.on_selection_changed()
         self.assertFalse(self.workspace.save_button.isEnabled())
+
+    def test_load_enabled_for_owned_game_but_not_external(self):
+        write_save(self.profile.saves_directory / "world.zip")
+        self.running = True
+        self.owned = True
+        self.workspace.reload()
+        self.workspace.table.selectRow(0)
+        self.assertTrue(self.workspace.load_button.isEnabled())
+        self.running = True
+        self.owned = False
+        self.workspace.reload()
+        self.assertFalse(self.workspace.load_button.isEnabled())
+
+    def test_sorted_selection_loads_correct_name(self):
+        write_save(self.profile.saves_directory / "z-last.zip")
+        write_save(self.profile.saves_directory / "a-first.zip")
+        self.workspace.reload()
+        self.workspace.sort.setCurrentText("Name")
+        self.workspace.table.selectRow(0)
+        self.assertEqual(self.workspace.selected, "a-first.zip")
+        self.workspace.search.setText("z-last")
+        self.workspace.table.selectRow(0)
+        self.assertEqual(self.workspace.selected, "z-last.zip")
 
     def test_the_save_button_is_enabled_for_an_owned_game(self):
         write_save(self.profile.saves_directory / "world.zip")

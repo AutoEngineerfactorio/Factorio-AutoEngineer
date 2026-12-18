@@ -264,7 +264,7 @@ class ObservationToChartTests(unittest.TestCase):
         """
         import qt_shell as shell_module
 
-        self._assert_no_transport_import(shell_module)
+        self._assert_no_transport_import(shell_module, allow_local_probe=True)
 
     def test_the_widget_never_imports_a_transport(self):
         """The telemetry widget asks the game for nothing."""
@@ -272,10 +272,13 @@ class ObservationToChartTests(unittest.TestCase):
 
         self._assert_no_transport_import(widget_module)
 
-    def _assert_no_transport_import(self, module) -> None:
-        """Assert that a module imports no transport."""
+    def _assert_no_transport_import(self, module, *,
+                                    allow_local_probe: bool = False) -> None:
+        """Prohibit game-data transports; allow shell-only localhost liveness."""
         forbidden = {"rcon", "RconConnectionService", "subprocess",
                      "requests", "socket", "http", "urllib", "asyncio"}
+        if allow_local_probe:
+            forbidden.remove("socket")
         tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
         imported = set()
         for node in ast.walk(tree):

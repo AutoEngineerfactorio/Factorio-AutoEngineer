@@ -96,6 +96,36 @@ class CatalogPagerTests(unittest.TestCase):
         self.assertTrue(assembly.complete)
         self.assertEqual(calls, [1, 2, 3])
 
+    def test_infrastructure_survives_multi_page_assembly(self):
+        def fetch(number: int):
+            frame = _frame(number)
+            if number == 1:
+                frame["capabilities"]["infrastructure"] = [
+                    {"name": "transport-belt", "type": "transport-belt"},
+                    {"name": "long-handed-inserter", "type": "inserter",
+                     "pickup_position": {"x": 0, "y": -2},
+                     "drop_position": {"x": 0, "y": 2}},
+                ]
+            if number == 2:
+                frame["capabilities"]["infrastructure"] = [
+                    {"name": "transport-belt", "type": "transport-belt"},
+                    {"name": "bob-inserter", "type": "inserter",
+                     "allow_custom_vectors": True},
+                ]
+            return frame
+
+        pager = CatalogPager(page_size=2, fetch=fetch)
+        result = pager.assemble()
+        self.assertTrue(result.snapshot.complete)
+        self.assertEqual(
+            {row["name"] for row in result.snapshot.infrastructure},
+            {"transport-belt", "long-handed-inserter", "bob-inserter"})
+        self.assertEqual(
+            next(row for row in result.snapshot.infrastructure
+                 if row["name"] == "long-handed-inserter")["drop_position"],
+            {"x": 0, "y": 2})
+        self.assertEqual(len(pager._pages[1].infrastructure), 2)
+
     def test_cached_page_is_not_requested_twice(self):
         calls: list[int] = []
 

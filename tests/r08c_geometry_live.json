@@ -1,0 +1,287 @@
+{
+  "total_entities": 497,
+  "by_kind_name": {
+    "resource/iron-ore": {
+      "count": 119,
+      "with_bounds": 119,
+      "with_width_height": 0,
+      "with_map_color": 119,
+      "with_prototype_type": 119,
+      "with_graphics_variation": 119,
+      "distinct_widths": [],
+      "distinct_heights": []
+    },
+    "resource/stone": {
+      "count": 244,
+      "with_bounds": 244,
+      "with_width_height": 0,
+      "with_map_color": 244,
+      "with_prototype_type": 244,
+      "with_graphics_variation": 244,
+      "distinct_widths": [],
+      "distinct_heights": []
+    },
+    "nature/big-rock": {
+      "count": 3,
+      "with_bounds": 3,
+      "with_width_height": 0,
+      "with_map_color": 3,
+      "with_prototype_type": 3,
+      "with_graphics_variation": 3,
+      "distinct_widths": [],
+      "distinct_heights": []
+    },
+    "nature/huge-rock": {
+      "count": 1,
+      "with_bounds": 1,
+      "with_width_height": 0,
+      "with_map_color": 1,
+      "with_prototype_type": 1,
+      "with_graphics_variation": 1,
+      "distinct_widths": [],
+      "distinct_heights": []
+    },
+    "nature/tree-02-red": {
+      "count": 115,
+      "with_bounds": 115,
+      "with_width_height": 0,
+      "with_map_color": 115,
+      "with_prototype_type": 115,
+      "with_graphics_variation": 115,
+      "distinct_widths": [],
+      "distinct_heights": []
+    },
+    "nature/dead-grey-trunk": {
+      "count": 12,
+      "with_bounds": 12,
+      "with_width_height": 0,
+      "with_map_color": 12,
+      "with_prototype_type": 12,
+      "with_graphics_variation": 12,
+      "distinct_widths": [],
+      "distinct_heights": []
+    },
+    "nature/tree-08": {
+      "count": 2,
+      "with_bounds": 2,
+      "with_width_height": 0,
+      "with_map_color": 2,
+      "with_prototype_type": 2,
+      "with_graphics_variation": 2,
+      "distinct_widths": [],
+      "distinct_heights": []
+    },
+    "nature/dead-tree-desert": {
+      "count": 1,
+      "with_bounds": 1,
+      "with_width_height": 0,
+      "with_map_color": 1,
+      "with_prototype_type": 1,
+      "with_graphics_variation": 1,
+      "distinct_widths": [],
+      "distinct_heights": []
+    }
+  },
+  "samples": {
+    "resource/iron-ore": {
+      "x": 60.5,
+      "y": 0.5,
+      "name": "iron-ore",
+      "kind": "resource",
+      "bounds": {
+        "left_top": {
+          "x": 60.40234375,
+          "y": 0.40234375
+        },
+        "right_bottom": {
+          "x": 60.59765625,
+          "y": 0.59765625
+        }
+      },
+      "entity_type": "resource",
+      "prototype_type": "resource",
+      "map_color": {
+        "r": 255,
+        "g": 255,
+        "b": 255
+      },
+      "direction": 0,
+      "graphics_variation": 6
+    },
+    "resource/stone": {
+      "x": 55.5,
+      "y": 25.5,
+      "name": "stone",
+      "kind": "resource",
+      "bounds": {
+        "left_top": {
+          "x": 55.40234375,
+          "y": 25.40234375
+        },
+        "right_bottom": {
+          "x": 55.59765625,
+          "y": 25.59765625
+        }
+      },
+      "entity_type": "resource",
+      "prototype_type": "resource",
+      "map_color": {
+        "r": 255,
+        "g": 255,
+        "b": 255
+      },
+      "direction": 0,
+      "graphics_variation": 3
+    },
+    "nature/big-rock": {
+      "x": 10.8125,
+      "y": 23.5,
+      "name": "big-rock",
+      "kind": "nature",
+      "bounds": {
+        "left_top": {
+          "x": 9.8125,
+          "y": 22.6015625
+        },
+        "right_bottom": {
+          "x": 11.8125,
+          "y": 24.5
+        }
+      },
+      "entity_type": "simple-entity",
+      "prototype_type": "simple-entity",
+      "map_color": {
+        "r": 255,
+        "g": 255,
+        "b": 255
+      },
+      "direction": 0,
+      "graphics_variation": 6
+    },
+    "nature/huge-rock": {
+      "x": 1.25,
+      "y": 24.875,
+      "name": "huge-rock",
+      "kind": "nature",
+      "bounds": {
+        "left_top": {
+          "x": -0.25,
+          "y": 23.77734375
+        },
+        "right_bottom": {
+          "x": 2.75,
+          "y": 25.97265625
+        }
+      },
+      "entity_type": "simple-entity",
+      "prototype_type": "simple-entity",
+      "map_color": {
+        "r": 255,
+        "g": 255,
+        "b": 255
+      },
+      "direction": 0,
+      "graphics_variation": 9
+    },
+    "nature/tree-02-red": {
+      "x": 47.0625,
+      "y": 34.5625,
+      "name": "tree-02-red",
+      "kind": "nature",
+      "bounds": {
+        "left_top": {
+          "x": 46.6640625,
+          "y": 34.1640625
+        },
+        "right_bottom": {
+          "x": 47.4609375,
+          "y": 34.9609375
+        }
+      },
+      "entity_type": "tree",
+      "prototype_type": "tree",
+      "map_color": {
+        "r": 255,
+        "g": 255,
+        "b": 255
+      },
+      "direction": 0,
+      "graphics_variation": 6
+    },
+    "nature/dead-grey-trunk": {
+      "x": 63.4375,
+      "y": 41.3125,
+      "name": "dead-grey-trunk",
+      "kind": "nature",
+      "bounds": {
+        "left_top": {
+          "x": 62.83984375,
+          "y": 40.71484375
+        },
+        "right_bottom": {
+          "x": 64.03515625,
+          "y": 41.91015625
+        }
+      },
+      "entity_type": "tree",
+      "prototype_type": "tree",
+      "map_color": {
+        "r": 255,
+        "g": 255,
+        "b": 255
+      },
+      "direction": 0,
+      "graphics_variation": 2
+    },
+    "nature/tree-08": {
+      "x": 3.375,
+      "y": 49.3125,
+      "name": "tree-08",
+      "kind": "nature",
+      "bounds": {
+        "left_top": {
+          "x": 2.9765625,
+          "y": 48.9140625
+        },
+        "right_bottom": {
+          "x": 3.7734375,
+          "y": 49.7109375
+        }
+      },
+      "entity_type": "tree",
+      "prototype_type": "tree",
+      "map_color": {
+        "r": 255,
+        "g": 255,
+        "b": 255
+      },
+      "direction": 0,
+      "graphics_variation": 4
+    },
+    "nature/dead-tree-desert": {
+      "x": 1.25,
+      "y": 54.375,
+      "name": "dead-tree-desert",
+      "kind": "nature",
+      "bounds": {
+        "left_top": {
+          "x": 0.65234375,
+          "y": 53.77734375
+        },
+        "right_bottom": {
+          "x": 1.84765625,
+          "y": 54.97265625
+        }
+      },
+      "entity_type": "tree",
+      "prototype_type": "tree",
+      "map_color": {
+        "r": 255,
+        "g": 255,
+        "b": 255
+      },
+      "direction": 0,
+      "graphics_variation": 7
+    }
+  }
+}

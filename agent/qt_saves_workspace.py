@@ -125,6 +125,7 @@ class SavesWorkspace(QWidget):
         #: "no", so a page that was wired without one never deletes.
         self.confirm = confirm or (lambda question: False)
         self.saves: tuple[SaveInfo, ...] = ()
+        self.visible_saves: tuple[SaveInfo, ...] = ()
         self.selected: str | None = None
         self._build()
         self.reload()
@@ -313,6 +314,12 @@ class SavesWorkspace(QWidget):
             rows = sorted(rows, key=lambda item: item.name.lower())
         elif order == "Size":
             rows = sorted(rows, key=lambda item: item.size_bytes, reverse=True)
+        previous = self.selected
+        blocker = qt.QSignalBlocker(self.table)
+        self.table.clearSelection()
+        self.table.setCurrentCell(-1, -1)
+        self.selected = None
+        self.visible_saves = tuple(rows)
         self.table.setRowCount(len(rows))
         for index, info in enumerate(rows):
             for column, value in enumerate((
@@ -321,17 +328,24 @@ class SavesWorkspace(QWidget):
                     ", ".join(info.mod_list) or "—",
                     info.problem or "Ready")):
                 self.table.setItem(index, column, QTableWidgetItem(value))
+        if previous is not None:
+            for index, info in enumerate(self.visible_saves):
+                if info.name == previous:
+                    self.table.selectRow(index)
+                    self.selected = previous
+                    break
+        del blocker
         self.update_buttons()
 
     def on_selection_changed(self) -> None:
         """Show the details of the selected save."""
         index = self.table.currentRow()
-        if index < 0 or index >= len(self.saves):
+        if index < 0 or index >= len(self.visible_saves):
             self.selected = None
             self.detail.setText("No save selected")
             self.update_buttons()
             return
-        info = self.saves[index]
+        info = self.visible_saves[index]
         self.selected = info.name
         lines = [
             f"File: {info.path}",
@@ -352,8 +366,11 @@ class SavesWorkspace(QWidget):
         has_save = self.selected is not None
         running = self._game_running()
         owned = self._game_owned()
-        self.load_button.setEnabled(has_profile and has_save and not running)
-        self.load_button.setToolTip("Load this save in the selected Factorio profile")
+        self.load_button.setEnabled(has_profile and has_save and (not running or owned))
+        self.load_button.setToolTip(
+            "Safely save, close and switch to this save" if running and owned
+            else "Close external Factorio first" if running
+            else "Load this save in the selected Factorio profile")
         self.save_button.setEnabled(
             has_profile and owned
             and "AutoEngineer did not start this game"
@@ -442,8 +459,10 @@ class SavesWorkspace(QWidget):
         if manager is None:
             self._report(name or "No save is selected")
             return
-        if self._game_running():
-            self._report("Close the running game before loading a save")
+        running = self._game_running()
+        owned = self._game_owned()
+        if running and not owned:
+            self._report("Close externally launched Factorio before loading another save")
             return
         if name is None:
             self._report("No save is selected")
@@ -456,10 +475,17 @@ class SavesWorkspace(QWidget):
         if session is None:
             self._report("No launcher session is available")
             return
-        if not self.confirm(f"Load {name} using the selected Factorio profile?"):
+        prompt = (f"Save current game, close Factorio, and load {name}?"
+                  if running else
+                  f"Load {name} using the selected Factorio profile?")
+        if not self.confirm(prompt):
             self._report("Loading cancelled")
             return
         try:
+            if running:
+                # stop() refuses if the current save cannot be confirmed.
+                # Never force termination or switch a foreign instance.
+                session.stop(confirm=True, save=True)
             result = session.launch(confirm=True, load_save=info.path)
         except Exception as error:
             self._report(f"Save could not be loaded: {error}")

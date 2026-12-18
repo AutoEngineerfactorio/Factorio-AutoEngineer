@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 class CatalogBuilderTests(unittest.TestCase):
     def builder(self):
         lua = snapshots.CatalogSnapshotTests().runtime()
+        # The production builder reads Factorio's global game for speed pacing.
+        # This fixture previously exposed only the mock's test_game alias.
+        lua.execute("game=test_game")
         factory = cast(Any, lua.execute((ROOT / "factorio-mod/autoengineer-input_2.1.23/observation_catalog_builder.lua").read_text(encoding="utf-8")))
         builder = factory(lua.eval("package.loaded.observation"), lua.eval("function() return test_game.tick end"))
         return lua, builder
@@ -71,6 +74,7 @@ class CatalogBuilderTests(unittest.TestCase):
         """
         setup += (ROOT / "factorio-mod/autoengineer-input_2.1.23/observation_capabilities.lua").read_text(encoding="utf-8")
         lua.execute(setup)
+        lua.execute("game=test_game")
         caps, status = cast(Any, lua.eval("package.loaded.observation.catalog_snapshot(1,32)"))
         self.assertIsNone(caps)
         self.assertEqual(status["status"], "catalog_building")

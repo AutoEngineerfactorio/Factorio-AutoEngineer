@@ -237,3 +237,10 @@ def tooltip_text(slot: Slot) -> str:
     quality = slot.quality or "normal"
     count = slot.count if slot.count is not None else 0
     return f"Slot {slot.index}: {slot.name} x {count} - {quality}"
+
+
+def inventory_fingerprint(data, width):
+    """Fingerprint only data affecting the slot rendering, not the game tick."""
+    if data is None:
+        return None
+    return layout_fingerprint(build_layout(data, width))

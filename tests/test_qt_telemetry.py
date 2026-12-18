@@ -349,9 +349,31 @@ class FlowRowTests(unittest.TestCase):
         model = qt_telemetry.build_model(_telemetry())
         self.assertAlmostEqual(model.flows[0].net_per_minute, 8.0)
 
-    def test_an_imbalanced_flow_is_reported(self):
+    def test_a_supply_gap_is_reported(self):
+        """A material that is consumed faster than it is produced is a
+        supply constraint. ``input`` is consumption and ``output`` is
+        production, following the 2.1.23 documentation."""
         model = qt_telemetry.build_model(_telemetry())
-        self.assertTrue(model.flows[0].imbalanced)
+        row = model.flows[0]
+        # The fixture consumes 2/min and produces 10/min: overproduction,
+        # which is not a supply constraint.
+        self.assertFalse(row.imbalanced)
+        consumed = type(row)(name=row.name, kind=row.kind,
+                             input_per_minute=100.0, output_per_minute=10.0,
+                             input_per_second=1.0, output_per_second=1.0)
+        self.assertTrue(consumed.imbalanced)
+
+    def test_the_consumed_and_produced_aliases_name_the_directions(self):
+        """The two directions are named explicitly, not only by position."""
+        model = qt_telemetry.build_model(_telemetry())
+        row = model.flows[0]
+        self.assertEqual(row.consumed_per_minute, row.input_per_minute)
+        self.assertEqual(row.produced_per_minute, row.output_per_minute)
+
+    def test_the_accumulator_charge_is_unknown_without_an_accumulator(self):
+        """A network with a zero capacity has no battery, not an empty one."""
+        model = qt_telemetry.build_model(_telemetry())
+        self.assertIsNone(model.networks[0].accumulator_charge_fraction)
 
     def test_a_balanced_flow_is_not_reported(self):
         model = qt_telemetry.build_model(_telemetry())

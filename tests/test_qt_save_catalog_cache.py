@@ -36,6 +36,7 @@ class SaveCatalogTests(unittest.TestCase):
             (root / "current.json").write_text(json.dumps(marker))
             found = read_active_catalog(root, game_version="2.1.23")
             self.assertIsNotNone(found)
+            assert found is not None
             self.assertEqual(len(found[1]["capabilities"]["recipes"]), 2)
             self.assertIsNone(read_active_catalog(root, game_version="2.1.24"))
             self.assertIsNone(read_save_catalog(save, expected_save_id="other"))
@@ -71,9 +72,10 @@ class SaveCatalogTests(unittest.TestCase):
             self.assertEqual(result[3][0]["capabilities"]["recipes"][0]["name"],
                              "current-recipe")
             self.assertEqual(len(result[3]), 1)
-            self.assertEqual(
-                read_active_pages(root, after_page=1, game_version="2.1.23")[3],
-                [])
+            paged = read_active_pages(root, after_page=1, game_version="2.1.23")
+            self.assertIsNotNone(paged)
+            assert paged is not None
+            self.assertEqual(paged[3], [])
             import os
 
             old = time.time() - 100
@@ -110,6 +112,8 @@ class SaveCatalogTests(unittest.TestCase):
             compressed = cache / "100-20" / "g2.json.gz"
             self.assertTrue(compressed.is_file())
             second = read_or_build_compiled(root, cache, **args)
+            self.assertIsNotNone(second)
+            assert second is not None
             self.assertEqual(second["capabilities"]["recipes"],
                              first["capabilities"]["recipes"])
             self.assertIsNone(read_or_build_compiled(
@@ -127,3 +131,25 @@ class SaveCatalogTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LiveCatalogFreshnessTests(unittest.TestCase):
+    def test_promotes_only_fresh_matching_telemetry(self):
+        import json
+        import os
+        import tempfile
+        from pathlib import Path
+
+        from qt_save_catalog_cache import live_telemetry_matches
+
+        with tempfile.TemporaryDirectory() as temp:
+            file = Path(temp) / "current.json"
+            file.write_text(json.dumps({
+                "save_id": "save-A", "mod_signature": "mods-A",
+                "sample": {"status": "ok", "tick": 123}}),
+                encoding="utf-8")
+            self.assertTrue(live_telemetry_matches(file, "save-A", "mods-A"))
+            self.assertFalse(live_telemetry_matches(file, "save-B", "mods-A"))
+            self.assertFalse(live_telemetry_matches(file, "save-A", "mods-B"))
+            os.utime(file, (1, 1))
+            self.assertFalse(live_telemetry_matches(file, "save-A", "mods-A"))

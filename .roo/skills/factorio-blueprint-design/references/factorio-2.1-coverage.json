@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "updated": "2026-10-30",
+  "game": "Factorio 2.1.24 stable",
+  "scope": "Comprehensive research taxonomy, NOT complete feature implementation",
+  "source_note": "Primary official Factorio release/API/mod pages; community anecdotes in official-coverage document",
+  "coverage": [
+    {
+      "id": "version_and_mod_identity",
+      "priority": "critical",
+      "source": "https://www.factorio.com/blog/post/fff-449",
+      "research_status": "documented",
+      "implementation_status": "partial: fingerprinted offline plan; live force/surface acceptance per profile pending",
+      "validation_required": "Signature, build, DLC, force, prototype compatibility",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "blueprint_codec_and_parameters",
+      "priority": "critical",
+      "source": "https://lua-api.factorio.com/2.1.24/concepts/BlueprintEntity.html",
+      "research_status": "documented",
+      "implementation_status": "partial: simple blueprint roundtrip; complete per-type 2.1 fields unverified",
+      "validation_required": "Preserve all 2.1 entity fields, books, parameters, mirror/grid, version",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "research_and_recipe_eligibility",
+      "priority": "critical",
+      "source": "https://wiki.factorio.com/Version_history/2.1.0",
+      "research_status": "documented",
+      "implementation_status": "partial: solver/UI gating; full modded force audit pending",
+      "validation_required": "Active technology, categories, quality and alternative recipes",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "multi_stage_mass_balance",
+      "priority": "critical",
+      "source": "https://mods.factorio.com/mod/pycoalprocessing",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Multi-item/fluid steps, catalysts, startup inventory, byproduct disposal",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "belt_and_lane_throughput",
+      "priority": "critical",
+      "source": "https://www.factorio.com/blog/post/fff-442",
+      "research_status": "documented",
+      "implementation_status": "partial: simple routed geometry and one production smoke; per-lane generalized capacity pending",
+      "validation_required": "Both lanes, splitter input, belt stack, backing up, end-machine feed",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "inserters_and_modded_vectors",
+      "priority": "critical",
+      "source": "https://mods.factorio.com/mod/bobinserters/changelog",
+      "research_status": "documented",
+      "implementation_status": "partial: 2.1 custom-vector native smoke; Bob's mod itself not live tested",
+      "validation_required": "Research-gated vector, actual runtime pickup and drop, payload/speed",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "fluid_ports_mixing_and_flow",
+      "priority": "critical",
+      "source": "https://www.factorio.com/blog/post/fff-442",
+      "research_status": "documented",
+      "implementation_status": "partial: routing primitives only; fully connected physical network pending",
+      "validation_required": "Connected filtered ports, flow rate, fluid identity and temperature",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "power_heat_fuel",
+      "priority": "critical",
+      "source": "https://wiki.factorio.com/Version_history/2.1.0",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Fuel, electric network, heat, startup and load",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "spoilage_catalysts_recycling",
+      "priority": "critical",
+      "source": "https://www.factorio.com/blog/post/fff-442",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Spoilage timing, waste sinks, recovery loops, productivity restrictions",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "circuit_input_output",
+      "priority": "high",
+      "source": "https://www.factorio.com/blog/post/fff-443",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Separate wire colors and control behaviors; no old self-subtraction",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "bots_logistic_chests",
+      "priority": "high",
+      "source": "https://lua-api.factorio.com/2.1.24/concepts/BlueprintEntity.html",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Chest role, requests/providers, coverage, power/charging",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "surface_and_space_age",
+      "priority": "high",
+      "source": "https://www.factorio.com/blog/post/fff-449",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Planet/platform, local resources, atmosphere/heat/foundation legality",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "space_rocket_and_platforms",
+      "priority": "high",
+      "source": "https://www.factorio.com/blog/post/fff-441",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Mixed rockets, orbiter requests, transfer, radar channels",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "orbital_asteroid_thrusters",
+      "priority": "high",
+      "source": "https://www.factorio.com/blog/post/fff-448",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Mass drag, damage, ammo, thruster input, UPS",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "cargo_pad_unloading",
+      "priority": "high",
+      "source": "https://www.factorio.com/blog/post/fff-443",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Landing-pad bay reach, rail interaction and inserter extraction",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "quality_modules_beacons",
+      "priority": "high",
+      "source": "https://www.factorio.com/blog/post/fff-442",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Quality optional, module restrictions, allowed productivity and vehicle tier",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "mining_resource_extraction",
+      "priority": "high",
+      "source": "https://wiki.factorio.com/Version_history/2.1.0",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Drill coverage, source depletion, pumpjack fluid, ore delivery",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "trains_rail_elevated",
+      "priority": "high",
+      "source": "https://wiki.factorio.com/Version_history/2.1.0",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Signal blocks, rail layer, stations, fluid wagon loaders, no deadlock",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "city_blocks_snap_tileability",
+      "priority": "medium",
+      "source": "https://wiki.factorio.com/Version_history/2.1.0",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Absolute/relative snapping, origin, seams, two-copy proof",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "parameterized_books_upgrades",
+      "priority": "medium",
+      "source": "https://lua-api.factorio.com/2.1.24/classes/LuaItemStack.html",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Book variants, recipe substitution, upgrade tech and entity reuse",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "defense_construction_terrain",
+      "priority": "medium",
+      "source": "https://wiki.factorio.com/Version_history/2.1.0",
+      "research_status": "documented",
+      "implementation_status": "not independently audited; must not claim implemented",
+      "validation_required": "Collision, tile/ground foundations, force and permissions, destructive preview",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    },
+    {
+      "id": "ups_observer_live_acceptance",
+      "priority": "critical",
+      "source": "https://wiki.factorio.com/Version_history/2.1.0",
+      "research_status": "documented",
+      "implementation_status": "partial: one 2.1.24 smelting acceptance; broad profiles pending",
+      "validation_required": "Native placement and per-game-tick sustained rate with isolated 2.1.24 test",
+      "claim_level": "advisory_until_P0_to_P6_proof"
+    }
+  ],
+  "acceptance_ladder": [
+    "P0 verified active source",
+    "P1 blueprint schema roundtrip",
+    "P2 collision and routing geometry",
+    "P3 item/fluid/heat/electric/logistics capacity",
+    "P4 imported real entities in isolated game",
+    "P5 sustained target-rate and UPS",
+    "P6 actual AI Helper to Blueprint Studio to game"
+  ],
+  "critical_unknowns": [
+    "current-game force research freshness",
+    "multi-ingredient and catalyst loops",
+    "fluid networks and pipe filters",
+    "circuit network 2.1 semantics",
+    "quality and planet-specific routing",
+    "rail/path and platform logistics",
+    "sustained UPS and throughput across arbitrary modpacks"
+  ]
+}

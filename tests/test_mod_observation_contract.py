@@ -64,7 +64,11 @@ defines={events={on_player_controller_changed=1,on_player_driving_changed_state=
   controllers={character=0},
   inventory={character_main=0},
   flow_precision_index={one_minute=1,five_seconds=2}}
-script={on_event=function(event,fn) handlers[event]=fn end}
+script={on_event=function(event,fn) if event~=nil then handlers[event]=fn end end,
+            on_load=function(fn) lifecycle_on_load=fn end,
+            on_init=function(fn) lifecycle_on_init=fn end,
+            on_configuration_changed=function(fn) lifecycle_on_configuration_changed=fn end,
+            on_nth_tick=function(tick,fn) nth_handler=fn end}
 remote={interfaces={autoengineer_control={takeover=true}},
   add_interface=function(name,methods) remote.interfaces[name]=methods end,
   call=function(name,method,index)

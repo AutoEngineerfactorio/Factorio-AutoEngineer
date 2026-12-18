@@ -175,9 +175,22 @@ def rows_of(payload) -> list:
 
 async def sweep(session: ClientSession, report: dict) -> None:
     """Perform exactly one bounded catalog sweep."""
-    first, first_latency = await call_view(session, 1, PAGE_SIZE)
-    caps = capabilities_of(first)
-    status = payload_status(first)
+    # The catalog builder warms incrementally after the player joins. An
+    # unavailable first page is not evidence that recipes are absent; wait
+    # for a real snapshot with a bounded, read-only readiness probe.
+    ready_deadline = time.monotonic() + 150
+    while True:
+        first, first_latency = await call_view(session, 1, PAGE_SIZE)
+        caps = capabilities_of(first)
+        status = payload_status(first)
+        if status.get("status") == "ok" and status.get("total_pages"):
+            break
+        if time.monotonic() >= ready_deadline:
+            report["catalog_readiness_error"] = (
+                "Catalog builder did not provide a ready first page "
+                "within 150 seconds after the first request")
+            break
+        await asyncio.sleep(3)
     total_pages = status.get("total_pages") or 0
     total_count = status.get("total_count")
 

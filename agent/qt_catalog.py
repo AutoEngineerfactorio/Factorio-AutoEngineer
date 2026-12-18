@@ -40,6 +40,7 @@ class CatalogSnapshot:
     surface: str | None
     tick: int | None
     excluded: tuple[Mapping[str, Any], ...] = ()
+    infrastructure: tuple[Mapping[str, Any], ...] = ()
 
     @property
     def complete(self) -> bool:
@@ -52,6 +53,29 @@ class CatalogSnapshot:
             and self.source_fingerprint and not self.truncated
             and self.total_count == len(rows) and valid_names
             and len(set(names)) == len(names)
+        )
+
+    @property
+    def planning_ready(self) -> bool:
+        """Whether an accounted, fingerprinted cache supports offline drafts.
+
+        Unlike ``complete``, this does NOT certify live freshness, research,
+        full chain completeness or physical buildability. A historical
+        exporter can have a conservative truncation flag despite accounting
+        for every named recipe. Only selected, observed recipe/machine drafts
+        are allowed with this weaker readiness level.
+        """
+        rows = self.recipes + self.excluded
+        names = [row.get("name") for row in rows]
+        return bool(
+            self.state != UNAVAILABLE
+            and self.status in ("assembled", "partial")
+            and self.source_fingerprint and self.game_version
+            and self.total_count is not None and self.total_count > 0
+            and self.total_count == len(rows)
+            and all(isinstance(name, str) and name for name in names)
+            and len(set(names)) == len(names)
+            and self.machines and self.recipes
         )
 
     @property
@@ -170,6 +194,8 @@ def catalog_snapshot(frame: Mapping[str, Any] | None, *,
         recipes=recipes, excluded=exclusions,
         research=research,
         machines=machines,
+        infrastructure=(_rows(capabilities.get("infrastructure"), 8192)
+                        if state != UNAVAILABLE else ()),
         status=catalog_state,
         detail=detail,
         state=state,

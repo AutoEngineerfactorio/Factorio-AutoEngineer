@@ -1,0 +1,36 @@
+{
+  "nature_extent": {
+    "count": 353,
+    "x_min": -40.625,
+    "x_max": 95.6875,
+    "y_min": 17,
+    "y_max": 63.9375
+  },
+  "resource_extent": {
+    "count": 728,
+    "x_min": 46.5,
+    "x_max": 89.5,
+    "y_min": 0.5,
+    "y_max": 42.5
+  },
+  "nature_by_name": {
+    "huge-rock": 3,
+    "tree-08": 83,
+    "dead-grey-trunk": 38,
+    "big-rock": 6,
+    "dead-tree-desert": 8,
+    "tree-08-brown": 4,
+    "tree-02-red": 211
+  },
+  "trees_per_chunk": {
+    "-1": 106,
+    "0": 134,
+    "1": 113
+  },
+  "tree_rectangle": {
+    "x0": 0,
+    "y0": 13,
+    "x1": 99,
+    "y1": 67
+  }
+}

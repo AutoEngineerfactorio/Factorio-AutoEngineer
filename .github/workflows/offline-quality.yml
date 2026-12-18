@@ -19,7 +19,7 @@ jobs:
       - name: Install locked application dependencies
         run: python -m pip install --disable-pip-version-check --require-hashes -r requirements.lock
       - name: Install pinned analyzers and Lua test runtime
-        run: python -m pip install --disable-pip-version-check ruff==0.17.1 pyright==1.1.414 lupa==2.8
+        run: python -m pip install --disable-pip-version-check ruff==0.17.1 pyright==1.1.414 lupa==2.8 pytest==8.3.4 pillow==13.0.0
       - name: Portable quality-gate regression tests
         run: python -B -m unittest tests.test_code_quality_gate tests.test_vscode_problems_gate tests.test_layered_quality tests.test_agent_quality_workflow -q
       - name: Ruff lint

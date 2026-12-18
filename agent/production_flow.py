@@ -108,16 +108,32 @@ def startable(processes: list[FlowProcess], request: FlowRequest) -> list[FlowPr
     return ready
 
 
+#: The objectives the solver supports.
+OBJECTIVES = ("machines", "power", "raw_resource", "selected_resource", "waste")
+
+
 def solve_flow(processes: list[FlowProcess], request: FlowRequest,
-               *, objective: str = "machines", machine_limits: Mapping[str, int] | None = None) -> dict:
-    """Solve sparse mixed-integer balances; return only independently checked optima."""
+               *, objective: str = "machines",
+               machine_limits: Mapping[str, int] | None = None,
+               selected_resources: Mapping[str, float] | None = None) -> dict:
+    """Solve sparse mixed-integer balances; return only independently checked optima.
+
+    ``objective`` is one of :data:`OBJECTIVES`. Every objective is a linear
+    cost over the variables the solver already has, so the balance and the
+    capacity constraints are identical for all of them.
+
+    ``selected_resources`` gives the weight of each material for the
+    ``selected_resource`` objective. A material that is not named has weight
+    zero, so only the named ones are minimised.
+    """
     from importlib import import_module
 
     np = import_module("numpy")
     sparse = import_module("scipy.sparse")
     optimize = import_module("scipy.optimize")
-    if objective not in ("machines", "power"):
+    if objective not in OBJECTIVES:
         raise ValueError("Unknown flow objective")
+    weights = quantities(selected_resources or {}) if objective == "selected_resource" else {}
     if len(processes) > 10000 or len({p.name for p in processes}) != len(processes):
         raise ValueError("Bounded unique processes required")
     edge_count = sum(len(p.inputs) + len(p.outputs) for p in processes)
@@ -168,6 +184,19 @@ def solve_flow(processes: list[FlowProcess], request: FlowRequest,
         bounds[j] = (0, request.surplus_capacity[name])
     if objective == "power":
         cost = power + cost * 1e-3
+    elif objective == "raw_resource":
+        # The import variable of every material carries its imported rate.
+        # Minimising their sum minimises the raw resource demand.
+        for j, name in enumerate(imports):
+            cost[2 * n + j] = 1.0
+    elif objective == "selected_resource":
+        for j, name in enumerate(imports):
+            cost[2 * n + j] = weights.get(name, 0.0)
+    elif objective == "waste":
+        # The surplus variable of every material carries the rate that is
+        # produced and thrown away.
+        for j, name in enumerate(surplus):
+            cost[2 * n + len(imports) + j] = 1.0
     rhs = np.array([request.demands.get(name, 0) for name in materials])
     limits = np.zeros(n + 1 + len(groups))
     for name, row in groups.items():
@@ -198,4 +227,6 @@ def solve_flow(processes: list[FlowProcess], request: FlowRequest,
         "imports_per_second": {name: float(x[2*n+j]) for j, name in enumerate(imports)},
         "surplus_per_second": {name: float(x[2*n+len(imports)+j]) for j, name in enumerate(surplus)},
         "working_and_idle_watts": float(power @ x), "max_relative_residual": float(residual),
-        "scope": "Steady-state estimate; transport, transient buffering and physical buildability require validation"}
+        "scope": "Steady-state estimate; transport, transient buffering and physical buildability require validation",
+        "objective": objective,
+        "objective_proven": bool(result.status == 0)}

@@ -55,14 +55,14 @@ class CommandCenterTests(unittest.TestCase):
         target.click()
         self.assertEqual(self.window.current_workspace, "Blueprint Studio")
 
-    def test_unverified_start_and_stop_controls_are_locked(self):
+    def test_local_model_controls_and_autonomy_lock(self):
         home = self.window.command_center()
         buttons = home.findChildren(QPushButton)
-        start = next(b for b in buttons if b.text().startswith("Start AI"))
+        start = next(b for b in buttons if b.text().startswith("Start Local AI"))
         stop = next(b for b in buttons if b.text().startswith("Stop AI"))
         full = next(b for b in buttons if b.text().startswith("Full Autonomous"))
-        self.assertFalse(start.isEnabled())
-        self.assertFalse(stop.isEnabled())
+        self.assertTrue(start.isEnabled())
+        self.assertTrue(stop.isEnabled())
         self.assertFalse(full.isEnabled())
 
     def test_disconnect_erases_metrics_without_lying(self):
