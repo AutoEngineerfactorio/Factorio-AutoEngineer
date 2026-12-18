@@ -1,0 +1,21 @@
+{
+  "protocol": "noosphere-continuity",
+  "version": "1.0",
+  "project_id": "factorio-autoengineer-source",
+  "namespace": "noosphere-factorio-autoengineer-source",
+  "files": {
+    "state": ".noosphere/state.json",
+    "baseline": ".noosphere/baseline.md",
+    "context": ".noosphere/context.md",
+    "journal": ".noosphere/journal.md",
+    "master_prompt": ".noosphere/master-prompt.md",
+    "followups": ".noosphere/followups.jsonl",
+    "instructions": ".noosphere/instructions.md"
+  },
+  "interfaces": [
+    "filesystem",
+    "cli",
+    "http",
+    "mcp"
+  ]
+}
