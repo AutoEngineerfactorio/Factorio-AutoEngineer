@@ -527,6 +527,8 @@ do
                     if part.maximum_temperature ~= nil then
                         row.maximum_temperature = part.maximum_temperature
                     end
+                    -- Which of the machine's fluid boxes takes this fluid.
+                    if part.fluidbox_index ~= nil then row.fluidbox_index = part.fluidbox_index end
                     -- Preserve the observed quality bounds and change.
                     if part.quality_min ~= nil then row.quality_min = part.quality_min end
                     if part.quality_max ~= nil then row.quality_max = part.quality_max end
@@ -702,6 +704,14 @@ do
                         return object[key]
                     end)
                     if ok then return value end
+                    return nil
+                end
+                -- A fluid box filter is the fluid prototype itself.
+                local function fluid_name(filter)
+                    local name = filter and member(filter, "name")
+                    if type(name) == "string" and #name >= 1 and #name <= 128 then
+                        return name
+                    end
                     return nil
                 end
                 -- The item that places an entity is the authoritative
@@ -911,10 +921,10 @@ do
                                                     production_type=box_type,
                                                     flow_direction=flow,
                                                     positions=points}
-                                                local filter=member(box,"filter")
-                                                if type(filter)=="string" then
-                                                    port.filter=filter
-                                                end
+                                                port.filter=fluid_name(member(box,"filter"))
+                                                -- Which side the pipe leaves on.
+                                                local side=member(conn,"direction")
+                                                if type(side)=="number" then port.direction=side end
                                                 ports[#ports+1]=port
                                             end
                                         end
@@ -922,24 +932,6 @@ do
                                 end
                             end
                             if #ports>0 then row.fluid_ports=ports end
-                        end
-                        -- The orientation the machine is placed in. A
-                        -- prototype declares the directions it supports;
-                        -- the planner uses the default (north) orientation
-                        -- because a prototype has no placed direction.
-                        local directions = member(prototype, "direction")
-                        if type(directions) == "table" then
-                            local supported = {}
-                            for _, value in ipairs(directions) do
-                                if type(value) == "number"
-                                    and value == math.floor(value) then
-                                    supported[#supported+1] = value
-                                end
-                            end
-                            if #supported > 0 then
-                                table.sort(supported)
-                                row.directions = supported
-                            end
                         end
                         local fluidboxes = member(prototype, "fluidbox_prototypes")
                         if type(fluidboxes) == "table" then
@@ -956,10 +948,7 @@ do
                                 if type(production_type) == "string" then
                                     local entry = {
                                         production_type = production_type}
-                                    if type(filter) == "string"
-                                        and #filter >= 1 and #filter <= 128 then
-                                        entry.filter = filter
-                                    end
+                                    entry.filter = fluid_name(filter)
                                     if type(volume) == "number" then
                                         entry.volume = volume
                                     end
@@ -1031,11 +1020,7 @@ do
                 local proto = entity_prototypes[name]
                 local row = {name=name, type=member(proto,"type")}
                 if row.type == "pipe-to-ground" then
-                    local underground_type = member(proto,"type_detail")
-                    if type(underground_type)=="string" then
-                        row.type_detail=underground_type
-                    end
-                    local max_distance = member(proto,"max_distance")
+                    local max_distance = member(proto,"max_underground_distance")
                     if type(max_distance)=="number" and max_distance>=0 then
                         row.max_distance=max_distance
                     end
@@ -1066,8 +1051,7 @@ do
                                                 production_type=box_type,
                                                 flow_direction=flow,
                                                 positions=points}
-                                            local filter=member(box,"filter")
-                                            if type(filter)=="string" then port.filter=filter end
+                                            port.filter=fluid_name(member(box,"filter"))
                                             ports[#ports+1]=port
                                         end
                                     end
@@ -1091,11 +1075,7 @@ do
                     row.belt_speed=belt_speed
                 end
                 if row.type == "underground-belt" then
-                    local underground_type = member(proto,"type_detail")
-                    if type(underground_type)=="string" then
-                        row.type_detail=underground_type
-                    end
-                    local max_distance = member(proto,"max_distance")
+                    local max_distance = member(proto,"max_underground_distance")
                     if type(max_distance)=="number" and max_distance>=0 then
                         row.max_distance=max_distance
                     end
@@ -1129,6 +1109,14 @@ do
                     end
                 end
                 if row.type == "inserter" then
+                    -- Turns per tick decide how many items it can move.
+                    local turning = member(proto,"get_inserter_rotation_speed")
+                    if type(turning)=="function" then
+                        local ok, value = pcall(turning)
+                        if ok and type(value)=="number" and value>0 and value<=1 then
+                            row.inserter_rotation_speed=value
+                        end
+                    end
                     local adjustable=member(proto,"allow_custom_vectors")
                     if type(adjustable)=="boolean" then
                         row.allow_custom_vectors=adjustable

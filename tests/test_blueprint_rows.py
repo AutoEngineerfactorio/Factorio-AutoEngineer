@@ -1,0 +1,359 @@
+"""The row blueprint generator on real game data and on an invented mod.
+
+The checker here shares no code with the generator: it follows items along the
+belts of the finished blueprint and verifies what actually reaches each machine.
+"""
+import math
+import tempfile
+import unittest
+from pathlib import Path
+
+try:
+    import factorio_offline as offline
+except ImportError:
+    raise unittest.SkipTest("Install tests/requirements-lua.txt to run the offline game tests")
+
+from blueprint_codec import decode_payload
+from blueprint_rows import generate
+
+MOD = offline.ROOT / "factorio-mod/autoengineer-input_2.1.25"
+STEP = {0: (0, -1), 4: (1, 0), 8: (0, 1), 12: (-1, 0)}
+
+# A mod the generator has never heard of: new items, a 4x4 machine with its own
+# crafting category, and a much faster belt tier.
+INVENTED_MOD = """
+local function item(name, place) return {type="item", name=name, stack_size=50, place_result=place} end
+data:extend{
+  {type="recipe-category", name="zz-assembly"},
+  item("zz-grit"), item("zz-resin"), item("zz-wire"), item("zz-shell"), item("zz-core"),
+  item("zz-press", "zz-press"), item("zz-belt", "zz-belt"), item("zz-tunnel", "zz-tunnel"),
+  {type="assembling-machine", name="zz-press", crafting_categories={"zz-assembly"}, crafting_speed=2.5,
+   energy_usage="500kW", energy_source={type="electric"},
+   collision_box={{-1.9,-1.9},{1.9,1.9}},
+   fluid_boxes={{production_type="input", volume=200, pipe_connections={
+     {flow_direction="input", direction=defines.direction.north, position={1.5,-1.5}}}}}},
+  {type="fluid", name="zz-slurry", default_temperature=15, base_color={0,0,0}, flow_color={0,0,0}},
+  {type="transport-belt", name="zz-belt", speed=0.25},
+  {type="underground-belt", name="zz-tunnel", speed=0.25, max_distance=20},
+  {type="recipe", name="zz-wire", categories={"zz-assembly"}, energy_required=1,
+   ingredients={{type="item",name="zz-grit",amount=1}}, results={{type="item",name="zz-wire",amount=4}}},
+  {type="recipe", name="zz-shell", categories={"zz-assembly"}, energy_required=2,
+   ingredients={{type="item",name="zz-resin",amount=3}}, results={{type="item",name="zz-shell",amount=1}}},
+  {type="recipe", name="zz-core", categories={"zz-assembly"}, energy_required=4,
+   ingredients={{type="item",name="zz-wire",amount=6},{type="item",name="zz-shell",amount=2},
+                {type="item",name="zz-grit",amount=1},{type="item",name="zz-resin",amount=1},
+                {type="fluid",name="zz-slurry",amount=20}},
+   results={{type="item",name="zz-core",amount=1}}},
+}
+"""
+
+
+def catalog_of(game):
+    pages = game.pages()
+    catalog = dict(pages[0]["capabilities"])
+    catalog["recipes"] = [row for page in pages for row in (page["capabilities"]["recipes"] or [])]
+    for recipe in catalog["recipes"]:
+        recipe["enabled"] = True        # as with all research done
+    return catalog
+
+
+class Checker:
+    """Trace a finished blueprint the way the game would move items and fluids."""
+
+    def __init__(self, case, game, catalog, result):
+        self.case = case
+        self.raw = game.raw
+        self.recipes = {row["name"]: row for row in catalog["recipes"]}
+        self.prototypes = {row["name"]: row for row in catalog["infrastructure"] + catalog["machines"]}
+        self.entities = decode_payload(result["blueprint"])["blueprint"]["entities"]
+        self.wires = result["document"]["blueprint"]["wires"]
+        self.result = result
+        self.tiles = {}
+        for entity in self.entities:
+            row = self.prototypes[entity["name"]]
+            size = row.get("size") or {"width": 1, "height": 1}
+            width, height = size["width"], size["height"]
+            if row.get("type") == "splitter":
+                case.assertEqual(entity["direction"], 8)
+            entity["x"] = round(entity["position"]["x"] - width / 2)
+            entity["y"] = round(entity["position"]["y"] - height / 2)
+            entity["w"], entity["h"], entity["row"] = width, height, row
+            entity["kind"] = "machine" if entity.get("recipe") else row.get("type")
+            for i in range(width):
+                for j in range(height):
+                    spot = (entity["x"] + i, entity["y"] + j)
+                    case.assertNotIn(spot, self.tiles, f"overlap at {spot}")
+                    self.tiles[spot] = entity
+        self.machines = [e for e in self.entities if e["kind"] == "machine"]
+
+    # --- belts -------------------------------------------------------------
+    def belt_at(self, spot):
+        entity = self.tiles.get(spot)
+        if entity and entity["kind"] in ("transport-belt", "underground-belt", "splitter"):
+            return entity
+        return None
+
+    def next_tiles(self, spot):
+        belt = self.belt_at(spot)
+        assert belt is not None
+        dx, dy = STEP[belt.get("direction", 0)]
+        if belt["kind"] == "splitter":
+            return [(belt["x"] + i, belt["y"] + 1) for i in (0, 1)]
+        if belt["kind"] == "underground-belt" and belt["type"] == "input":
+            for distance in range(1, belt["row"]["max_distance"] + 1):
+                there = (spot[0] + dx * distance, spot[1] + dy * distance)
+                other = self.belt_at(there)
+                if other and other["name"] == belt["name"] and other.get("direction", 0) == belt.get("direction", 0):
+                    self.case.assertEqual(other["type"], "output", f"two entrances in a row at {there}")
+                    return [there]
+            self.case.fail(f"underground belt at {spot} has no exit")
+        return [(spot[0] + dx, spot[1] + dy)]
+
+    # --- pipes -------------------------------------------------------------
+    def openings(self, entity):
+        """Return the tiles a pipe or underground pipe connects to above ground."""
+        sides = list(STEP) if entity["kind"] == "pipe" else [entity.get("direction", 0)]
+        return [(entity["x"] + STEP[s][0], entity["y"] + STEP[s][1]) for s in sides]
+
+    def ports(self):
+        """Yield machine ports from the game's own prototype data."""
+        for machine in self.machines:
+            data = next(self.raw[kind][machine["name"]]
+                        for kind in ("assembling-machine", "furnace", "rocket-silo")
+                        if self.raw[kind] and self.raw[kind][machine["name"]])
+            turn = machine.get("direction", 0)
+            counters = {}
+            for box in (data["fluid_boxes"].values() if data["fluid_boxes"] else ()):
+                kind = box["production_type"]
+                counters[kind] = counters.get(kind, 0) + 1
+                for connection in box["pipe_connections"].values():
+                    if connection["direction"] is None:
+                        continue
+                    point = connection["position"]
+                    x = point["x"] if point["x"] is not None else point[1]
+                    y = point["y"] if point["y"] is not None else point[2]
+                    for _ in range(turn // 4):
+                        x, y = -y, x
+                    inside = (math.floor(machine["position"]["x"] + x), math.floor(machine["position"]["y"] + y))
+                    side = (connection["direction"] + turn) % 16
+                    outside = (inside[0] + STEP[side][0], inside[1] + STEP[side][1])
+                    yield machine["entity_number"], kind, counters[kind], inside, outside
+
+    def networks(self):
+        pipes = {(e["x"], e["y"]): e for e in self.entities if e["kind"] in ("pipe", "pipe-to-ground")}
+        links = {spot: set() for spot in pipes}
+        for spot, entity in pipes.items():
+            for other in self.openings(entity):
+                if other in pipes and spot in self.openings(pipes[other]):
+                    links[spot].add(other)
+            if entity["kind"] == "pipe-to-ground":
+                # The hidden run leaves opposite the opening.
+                back = (entity.get("direction", 0) + 8) % 16
+                for distance in range(1, entity["row"]["max_distance"] + 1):
+                    there = (spot[0] + STEP[back][0] * distance, spot[1] + STEP[back][1] * distance)
+                    other = pipes.get(there)
+                    if (other and other["name"] == entity["name"]
+                            and other.get("direction", 0) % 8 == back % 8):
+                        if other.get("direction", 0) == back:
+                            links[spot].add(there)
+                            links[there].add(spot)
+                        break
+        network = {}
+        for spot in pipes:
+            waiting = [spot]
+            while waiting:
+                here = waiting.pop()
+                if here not in network:
+                    network[here] = spot
+                    waiting += links[here]
+        return pipes, network
+
+    def check_fluids(self):
+        pipes, network = self.networks()
+        holds = {}
+        for entry in (e for e in self.result["inputs"] if e["kind"] == "pipe"):
+            net = network[(entry["x"], entry["y"])]
+            self.case.assertNotIn(net, holds, "two fluids share a pipe")
+            holds[net] = entry["items"][0]
+        used = {}
+        for number, kind, box, inside, outside in self.ports():
+            if outside in pipes and inside in self.openings(pipes[outside]):
+                used.setdefault((number, kind), {})[box] = network[outside]
+        for machine in self.machines:
+            recipe = self.recipes[machine["recipe"]]
+            nets = used.get((machine["entity_number"], "output"), {})
+            fluids = [part for part in recipe["products"] if part["type"] == "fluid"]
+            for order, part in enumerate(fluids, 1):
+                box = int(part.get("fluidbox_index") or order)
+                self.case.assertIn(box, nets, f"{recipe['name']}: {part['name']} is not piped")
+                self.case.assertEqual(holds.setdefault(nets[box], part["name"]), part["name"],
+                                      "two fluids share a pipe")
+        for machine in self.machines:
+            recipe = self.recipes[machine["recipe"]]
+            wanted = sorted(p["name"] for p in recipe["ingredients"] if p["type"] == "fluid")
+            nets = used.get((machine["entity_number"], "input"), {})
+            got = sorted(holds.get(net, "nothing") for net in nets.values())
+            self.case.assertEqual(got, wanted, f"{recipe['name']} fluids")
+        for output in (o for o in self.result["outputs"] if o["kind"] == "pipe"):
+            self.case.assertEqual(holds.get(network[(output["x"], output["y"])]), output["item"])
+
+    # --- everything ----------------------------------------------------------
+    def check(self):
+        inserters = [e for e in self.entities if e["kind"] == "inserter"]
+        ends = []
+        for inserter in inserters:
+            turn = inserter.get("direction", 0) // 4
+            points = []
+            for key in ("inserter_pickup_position", "inserter_drop_position"):
+                x, y = inserter["row"][key]["x"], inserter["row"][key]["y"]
+                for _ in range(turn):
+                    x, y = -y, x
+                points.append((math.floor(inserter["x"] + .5 + x), math.floor(inserter["y"] + .5 + y)))
+            ends.append(points)
+        feeds = {}
+        for spot, entity in self.tiles.items():
+            if not self.belt_at(spot):
+                continue
+            for target in self.next_tiles(spot):
+                if self.belt_at(target):
+                    source = (entity["x"], entity["y"])
+                    self.case.assertEqual(feeds.setdefault(target, source), source, f"two belts feed {target}")
+
+        carried = {}
+
+        def flow(start, items):
+            waiting = [start]
+            while waiting:
+                spot = waiting.pop()
+                if self.belt_at(spot) and not items <= carried.setdefault(spot, set()):
+                    carried[spot] |= items
+                    waiting += self.next_tiles(spot)
+
+        for entry in (e for e in self.result["inputs"] if e["kind"] == "belt"):
+            spot = (entry["x"], entry["y"])
+            self.case.assertIsNotNone(self.belt_at(spot), f"no input belt at {spot}")
+            self.case.assertNotIn(spot, feeds, "an input belt is fed from inside the blueprint")
+            flow(spot, set(entry["items"]))
+        for source, drop in ends:
+            machine = self.tiles.get(source)
+            if machine and machine["kind"] == "machine":
+                self.case.assertIsNotNone(self.belt_at(drop), f"output inserter drops on nothing at {drop}")
+                flow(drop, {p["name"] for p in self.recipes[machine["recipe"]]["products"] if p["type"] == "item"})
+
+        received = {machine["entity_number"]: set() for machine in self.machines}
+        for source, drop in ends:
+            machine = self.tiles.get(drop)
+            if machine and machine["kind"] == "machine":
+                self.case.assertIsNotNone(self.belt_at(source), f"input inserter picks from nothing at {source}")
+                wanted = {p["name"] for p in self.recipes[machine["recipe"]]["ingredients"]}
+                here = carried.get(source, set())
+                self.case.assertTrue(here <= wanted, f"{machine['recipe']} belt carries {here - wanted}")
+                received[machine["entity_number"]] |= here
+        for machine in self.machines:
+            wanted = {p["name"] for p in self.recipes[machine["recipe"]]["ingredients"] if p["type"] == "item"}
+            self.case.assertEqual(received[machine["entity_number"]], wanted,
+                                  f"{machine['recipe']} at {(machine['x'], machine['y'])}")
+        for output in (o for o in self.result["outputs"] if o["kind"] == "belt"):
+            self.case.assertIn(output["item"], carried.get((output["x"], output["y"]), set()))
+        self.check_fluids()
+        self.check_power(inserters + self.machines)
+
+    def check_power(self, consumers):
+        poles = {e["entity_number"]: e for e in self.entities if e["row"].get("type") == "electric-pole"}
+        for consumer in consumers:
+            self.case.assertTrue(any(
+                pole["x"] + .5 - pole["row"]["supply_area_distance"] < consumer["x"] + consumer["w"]
+                and pole["x"] + .5 + pole["row"]["supply_area_distance"] > consumer["x"]
+                and pole["y"] + .5 - pole["row"]["supply_area_distance"] < consumer["y"] + consumer["h"]
+                and pole["y"] + .5 + pole["row"]["supply_area_distance"] > consumer["y"]
+                for pole in poles.values()), f"{consumer['name']} has no power")
+        links = {number: set() for number in poles}
+        for first, _, second, _ in self.wires:
+            a, b = poles[first], poles[second]
+            self.case.assertLessEqual(math.dist((a["x"], a["y"]), (b["x"], b["y"])), a["row"]["max_wire_distance"])
+            links[first].add(second)
+            links[second].add(first)
+        seen, waiting = set(), [min(poles)]
+        while waiting:
+            number = waiting.pop()
+            if number not in seen:
+                seen.add(number)
+                waiting += links[number]
+        self.case.assertEqual(seen, set(poles), "the power network is split")
+
+
+@unittest.skipUnless(offline.game_root(), "no Factorio 2.1 installation")
+class VanillaBlueprints(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.game = offline.Game(offline.game_root(), MOD)
+        cls.catalog = catalog_of(cls.game)
+
+    def test_every_generated_blueprint_moves_the_right_items(self):
+        items = sorted({part["name"] for recipe in self.catalog["recipes"]
+                        if not recipe["hidden"] and "recycling" not in recipe["categories"]
+                        for part in recipe["products"]})
+        built = 0
+        for item in items:
+            result = generate(self.catalog, {"item": item, "per_minute": 30})
+            self.assertIn(result["status"], ("ok", "unsupported"), item)
+            if result["status"] == "ok":
+                built += 1
+                with self.subTest(item=item):
+                    Checker(self, self.game, self.catalog, result).check()
+        self.assertGreaterEqual(built, 170, f"only {built} of {len(items)} items built")
+
+    def test_splitters_and_pipes_are_used(self):
+        for request, expected in (({"item": "iron-gear-wheel", "per_minute": 2000}, "splitter"),
+                                  ({"item": "battery", "per_minute": 60}, "pipe-to-ground"),
+                                  ({"item": "sulfur", "per_minute": 240}, "pipe"),
+                                  ({"item": "plastic-bar", "per_minute": 120}, "pipe"),
+                                  # ports only fit with the machine turned a quarter
+                                  ({"item": "electromagnetic-science-pack", "per_minute": 30}, "pipe"),
+                                  # a solid product with a fluid by-product
+                                  ({"item": "stone", "per_minute": 30}, "pipe")):
+            with self.subTest(**request):
+                result = generate(self.catalog, request)
+                self.assertEqual(result["status"], "ok", result)
+                kinds = {row["name"]: row["type"] for row in self.catalog["infrastructure"]}
+                used = {kinds.get(e["name"]) for e in result["document"]["blueprint"]["entities"]}
+                self.assertIn(expected, used)
+                Checker(self, self.game, self.catalog, result).check()
+
+    def test_a_high_rate_is_split_into_copies(self):
+        result = generate(self.catalog, {"item": "iron-gear-wheel", "per_minute": 2000})
+        self.assertEqual(result["status"], "ok", result)
+        self.assertGreater(result["modules"], 1)
+        Checker(self, self.game, self.catalog, result).check()
+
+    def test_unbuildable_requests_say_why(self):
+        for request in ({"item": "no-such-item", "per_minute": 1},
+                        {"item": "iron-gear-wheel", "per_minute": -1},
+                        {"item": "uranium-235", "per_minute": 10}):
+            result = generate(self.catalog, request)
+            self.assertEqual(result["status"], "unsupported", request)
+            self.assertTrue(result["reason"])
+
+
+@unittest.skipUnless(offline.game_root(), "no Factorio 2.1 installation")
+class ModdedBlueprints(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "data.lua").write_text(INVENTED_MOD, encoding="utf-8")
+            cls.game = offline.Game(offline.game_root(), MOD, {"zz-mod": Path(folder)})
+            cls.catalog = catalog_of(cls.game)
+
+    def test_an_unknown_mod_is_built_from_its_own_data(self):
+        result = generate(self.catalog, {"item": "zz-core", "per_minute": 120, "belt": "zz-belt"})
+        self.assertEqual(result["status"], "ok", result)
+        self.assertEqual({stage["machine"] for stage in result["stages"]}, {"zz-press"})
+        self.assertEqual({stage["item"] for stage in result["stages"]}, {"zz-core", "zz-wire", "zz-shell"})
+        names = {entity["name"] for entity in result["document"]["blueprint"]["entities"]}
+        self.assertIn("zz-tunnel", names)
+        self.assertIn("zz-slurry", [name for entry in result["inputs"] for name in entry["items"]])
+        Checker(self, self.game, self.catalog, result).check()
+
+
+if __name__ == "__main__":
+    unittest.main()
