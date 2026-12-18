@@ -67,3 +67,10 @@ work/
 /$null
 /agent/production_telemetry.py.new
 /agent/production_telemetry_fixed.py
+
+# Scratch output from local test and probe runs (contains local paths)
+/tests/_*.out
+/tests/_*.txt
+/tests/_*.json
+/memory/_*.txt
+/memory/_*.json

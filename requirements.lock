@@ -593,3 +593,18 @@ numpy==2.5.4 --hash=sha256:a7b1b6353e36a7e50de2973a38d705c88ee93adcf120673cee7f4
 
 # Approved numerical solver; CPython 3.12 Windows AMD64 wheel.
 scipy==1.18.0 --hash=sha256:71ccc8faa2dd16ac310233203474a8b5cb67f10dedd54a3116d34943f4b19132
+
+# Game and server process detection; Windows AMD64 wheel.
+psutil==7.2.2 --hash=sha256:eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988
+
+# Qt desktop interface; Windows AMD64 wheel.
+PySide6==6.9.1 --hash=sha256:c82dbb7d32bbdd465e01059174f71bddc97de152ab71bded3f1907c40f9a5f16
+
+# Required by PySide6; Windows AMD64 wheel.
+PySide6-Essentials==6.9.1 --hash=sha256:ad1ac94011492dba33051bc33db1c76a7d6f815a81c01422cb6220273b369145
+
+# Required by PySide6 (includes Qt Charts); Windows AMD64 wheel.
+PySide6-Addons==6.9.1 --hash=sha256:cd93a3a5e3886cd958f3a5acc7c061c24f10a394ce9f4ce657ac394544ca7ec2
+
+# Required by PySide6; Windows AMD64 wheel.
+shiboken6==6.9.1 --hash=sha256:209ccf02c135bd70321143dcbc5023ae0c056aa4850a845955dd2f9b2ff280a9
