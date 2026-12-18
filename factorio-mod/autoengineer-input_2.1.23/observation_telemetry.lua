@@ -20,62 +20,101 @@ local MAX_ELECTRIC_POLES = 16
 
 -- The production windows the answer reports. ``one_minute`` is the rate
 -- window Factorio keeps for the last minute and ``five_seconds`` the short
--- window; the per-second rate is derived from the short window.
+-- window. Both are reported as the average rate across their own window.
 local WINDOWS = { "one_minute", "five_seconds" }
 
+-- Factorio's flow statistics are normalised to units **per minute** for every
+-- type except electric networks, which are per tick. The 2.1.23 archive
+-- states: "All return values are normalized to be per-tick for electric
+-- networks and per-minute for all other types." A per-second rate is
+-- therefore the per-minute rate divided by 60, whatever the window is.
+local SECONDS_PER_MINUTE = 60
+
 --- Read one production statistic flow count defensively.
+---
+--- The 2.1.23 signature is
+--- ``get_flow_count(name, category, precision_index, sample_index?, count?)``
+--- with **positional** arguments. A single table argument is not the
+--- documented call and makes every reading fail.
 local function flow_count(statistics, name, category, precision)
     if not statistics then return nil end
+    if type(name) ~= "string" or #name < 1 or #name > 128 then return nil end
+    if type(category) ~= "string" then return nil end
+    if type(precision) ~= "number" then return nil end
     local ok_call, value = pcall(function()
-        return statistics.get_flow_count({
-            name = name,
-            category = category,
-            precision_index = precision,
-        })
+        return statistics.get_flow_count(name, category, precision)
     end)
     if not ok_call or type(value) ~= "number" then return nil end
     if value ~= value or value == math.huge or value == -math.huge then return nil end
+    if value < 0 then return nil end
     return value
 end
 
 --- Read the production windows for one statistics object.
+---
+--- Factorio's production statistics GUI shows the **consumed** column on the
+--- left and the **produced** column on the right, and the 2.1.23 archive
+--- documents ``input_counts`` as the left-hand (consumed) data and
+--- ``output_counts`` as the right-hand (produced) data. So ``input`` is what
+--- the factory consumes and ``output`` is what it produces.
 local function production_windows(statistics, name)
     local row = {}
     for _, window in ipairs(WINDOWS) do
         local precision = defines.flow_precision_index[window]
-        local produced = flow_count(statistics, name, "output", precision)
-        local consumed = flow_count(statistics, name, "input", precision)
-        if produced ~= nil or consumed ~= nil then
-            row[window] = {
-                produced = produced or 0,
-                consumed = consumed or 0,
-                -- The short window is five seconds long, so the per-second
-                -- rate is that count divided by five.
-                per_second_produced = produced and produced / 5 or nil,
-                per_second_consumed = consumed and consumed / 5 or nil,
-            }
+        if type(precision) == "number" then
+            -- ``input`` is consumption, ``output`` is production.
+            local consumed = flow_count(statistics, name, "input", precision)
+            local produced = flow_count(statistics, name, "output", precision)
+            if consumed ~= nil or produced ~= nil then
+                row[window] = {
+                    produced = produced or 0,
+                    consumed = consumed or 0,
+                    -- The API average is per-minute in every window.
+                    per_second_produced = produced and produced / SECONDS_PER_MINUTE or nil,
+                    per_second_consumed = consumed and consumed / SECONDS_PER_MINUTE or nil,
+                }
+            end
         end
     end
     return row
 end
 
---- Collect the distinct prototype names present in the character inventory.
-local function inventory_prototype_names(character, limit)
-    local names, seen = {}, {}
-    local inventory = character.get_inventory(defines.inventory.character_main)
-    if not inventory then return names, false end
-    for index = 1, math.min(#inventory, 200) do
-        local stack = inventory[index]
-        if stack.valid_for_read and not seen[stack.name] then
-            seen[stack.name] = true
-            names[#names + 1] = stack.name
-            if #names >= limit then return names, true end
+--- Rank the observed material names by their flow magnitude.
+---
+--- Selecting the alphabetically first names would always show the same
+--- handful of prototypes ("ash", "boiler", "bolts") and would hide every
+--- material that actually moves in the factory. The names are ranked by the
+--- largest observed flow instead, and the remaining names are kept in a
+--- stable order so the selection is reproducible.
+local function rank_by_flow(statistics, names)
+    local ranked = {}
+    for _, name in ipairs(names) do
+        local windows = production_windows(statistics, name)
+        local magnitude = 0
+        for _, window in ipairs(WINDOWS) do
+            local values = windows[window]
+            if values then
+                magnitude = magnitude + (values.produced or 0) + (values.consumed or 0)
+            end
         end
+        ranked[#ranked + 1] = { name = name, magnitude = magnitude }
     end
-    return names, false
+    table.sort(ranked, function(a, b)
+        if a.magnitude ~= b.magnitude then return a.magnitude > b.magnitude end
+        return a.name < b.name
+    end)
+    local ordered = {}
+    for index, entry in ipairs(ranked) do
+        ordered[index] = entry.name
+    end
+    return ordered, ranked
 end
 
 --- Read one electric network's last-tick flow.
+---
+--- The 2.1.23 archive declares ``LuaElectricNetwork.flow_last_tick`` as a
+--- table with exactly these double fields. Every one of them is read here,
+--- and a network that does not report all of them is **unknown**, never zero.
 local function electric_row(network, tick, subnetwork_id)
     local flow = network.flow_last_tick
     if not flow then return nil end
@@ -99,7 +138,8 @@ end
 
 --- Read the item production and consumption of the player's surface.
 local function observe_items(player, character, surface)
-    local names, truncated = inventory_prototype_names(character, MAX_TELEMETRY_ITEMS)
+    -- Sample from actual force production statistics, not the player's
+    -- inventory: machines can produce items the player never carries.
     local ok_call, statistics = pcall(function()
         return player.force.get_item_production_statistics(surface)
     end)
@@ -108,13 +148,21 @@ local function observe_items(player, character, surface)
             status = "unavailable",
             reason = "production statistics are unavailable for this surface",
             items = {},
-            item_names_sampled = #names,
-            item_names_truncated = truncated,
+            item_names_sampled = 0,
+            item_names_truncated = false,
             partial = true,
         }
     end
+    local seen = {}
+    for name in pairs(statistics.input_counts) do seen[name] = true end
+    for name in pairs(statistics.output_counts) do seen[name] = true end
+    local names = {}
+    for name in pairs(seen) do names[#names + 1] = name end
+    local ordered = rank_by_flow(statistics, names)
+    local truncated = #ordered > MAX_TELEMETRY_ITEMS
     local items = {}
-    for _, name in ipairs(names) do
+    for index = 1, math.min(#ordered, MAX_TELEMETRY_ITEMS) do
+        local name = ordered[index]
         local windows = production_windows(statistics, name)
         if windows.one_minute or windows.five_seconds then
             items[#items + 1] = {
@@ -127,7 +175,7 @@ local function observe_items(player, character, surface)
     return {
         status = "ok",
         items = items,
-        item_names_sampled = #names,
+        item_names_sampled = #ordered,
         item_names_truncated = truncated,
         partial = truncated,
     }
@@ -146,26 +194,38 @@ local function observe_fluids(player, surface)
             partial = true,
         }
     end
+    local seen = {}
+    for name in pairs(statistics.input_counts) do seen[name] = true end
+    for name in pairs(statistics.output_counts) do seen[name] = true end
     local names = {}
-    for name in pairs(prototypes.fluid) do
-        if type(name) == "string" then names[#names + 1] = name end
-    end
-    table.sort(names)
+    for name in pairs(seen) do names[#names + 1] = name end
+    local ordered = rank_by_flow(statistics, names)
     local fluids = {}
-    for index = 1, math.min(#names, MAX_TELEMETRY_FLUIDS) do
-        local windows = production_windows(statistics, names[index])
+    for index = 1, math.min(#ordered, MAX_TELEMETRY_FLUIDS) do
+        local windows = production_windows(statistics, ordered[index])
         if windows.one_minute or windows.five_seconds then
             fluids[#fluids + 1] = {
-                name = names[index],
+                name = ordered[index],
                 one_minute = windows.one_minute,
                 five_seconds = windows.five_seconds,
             }
         end
     end
-    return { status = "ok", fluids = fluids, partial = #names > MAX_TELEMETRY_FLUIDS }
+    return {
+        status = "ok",
+        fluids = fluids,
+        fluid_names_sampled = #ordered,
+        fluid_names_truncated = #ordered > MAX_TELEMETRY_FLUIDS,
+        partial = #ordered > MAX_TELEMETRY_FLUIDS,
+    }
 end
 
 --- Read the electrical flow of the networks near the player.
+---
+--- ``LuaElectricNetwork.flow_last_tick`` lives on the **parent** network, so
+--- two poles that sit on different sub-networks of the same parent report
+--- the same flow. The parent is therefore the unit of observation, and a
+--- parent is only counted once.
 local function observe_power(player, surface, force)
     local poles_ok, poles = pcall(function()
         return surface.find_entities_filtered({
@@ -187,17 +247,22 @@ local function observe_power(player, surface, force)
     end
     local networks = {}
     local seen_networks = {}
+    local parent_count = 0
     for _, pole in ipairs(poles) do
         local network = pole.electric_network
         if network then
             local parent = network.parent_network or network
-            -- LuaElectricSubNetwork.id is the 2.1.23 identity; the parent
-            -- LuaElectricNetwork has flow_last_tick but no network_id.
+            -- The sub-network id identifies the segment, but the flow that
+            -- the network actually carries is the parent's flow. The segment
+            -- id is kept so two segments of one parent stay distinguishable.
             local id = network.id
-            if id and not seen_networks[id] and #networks < MAX_ELECTRIC_NETWORKS then
+            if id and not seen_networks[id] then
                 seen_networks[id] = true
-                local row = electric_row(parent, game.tick, id)
-                if row then networks[#networks + 1] = row end
+                parent_count = parent_count + 1
+                if #networks < MAX_ELECTRIC_NETWORKS then
+                    local row = electric_row(parent, game.tick, id)
+                    if row then networks[#networks + 1] = row end
+                end
             end
         end
     end
@@ -216,7 +281,9 @@ local function observe_power(player, surface, force)
         unit = "joules_per_tick",
         tick = game.tick,
         networks = networks,
-        partial = #poles >= MAX_ELECTRIC_POLES,
+        -- The survey is a sample of the poles near the player, so more poles
+        -- than the bound means more networks may exist than were observed.
+        partial = #poles >= MAX_ELECTRIC_POLES or parent_count > #networks,
     }
 end
 
@@ -245,6 +312,21 @@ local function dashboard_context(force, surface, position)
     return research, pollution
 end
 
+-- The requested game speed and the speed the game actually achieved.
+--
+-- ``game.speed`` is the speed Factorio was **asked** to run at. Factorio's
+-- Lua environment does not expose a wall clock, so achieved speed cannot be
+-- measured safely here. Report the requested speed only and leave the
+-- achieved speed unknown rather than treating the request as proof.
+local function speed_context()
+    local requested = nil
+    local ok_speed, speed = pcall(function() return game.speed end)
+    if ok_speed and type(speed) == "number" and speed >= 0 and speed < math.huge then
+        requested = speed
+    end
+    return {status = "unavailable", requested = requested}
+end
+
 local function observe_telemetry()
     local player, character = observation.observed_player()
     if not player or not character then
@@ -257,12 +339,15 @@ local function observe_telemetry()
     local fluids = observe_fluids(player, surface)
     local power = observe_power(player, surface, force)
     local research, pollution = dashboard_context(force, surface, character.position)
+    local speed = speed_context()
 
     return observation.ok({
         tick = game.tick,
         x = character.position.x,
         y = character.position.y,
         surface = surface.name,
+        force = force.name,
+        speed = speed,
         production = {
             status = items.status,
             reason = items.reason,
@@ -272,8 +357,12 @@ local function observe_telemetry()
             fluids = fluids.fluids,
             fluid_status = fluids.status,
             fluid_reason = fluids.reason,
+            fluid_names_sampled = fluids.fluid_names_sampled,
+            fluid_names_truncated = fluids.fluid_names_truncated,
             partial = items.partial or fluids.partial,
-            coverage = "sampled prototypes only; not a complete force-wide rate",
+            coverage = ("the largest observed flows of this surface; "
+                        .. "not a complete force-wide rate"),
+            unit = "units_per_minute",
         },
         power = power,
         research = research,
