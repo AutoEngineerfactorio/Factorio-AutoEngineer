@@ -1,6 +1,6 @@
 """Read the single-player telemetry export and validate it honestly.
 
-The ``autoengineer-input_2.1.23`` mod writes one telemetry document per
+The ``autoengineer-input_2.1.25`` mod writes one telemetry document per
 profile to::
 
     <profile>/script-output/autoengineer/telemetry/current.json

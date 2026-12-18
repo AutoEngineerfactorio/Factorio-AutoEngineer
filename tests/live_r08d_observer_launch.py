@@ -22,9 +22,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.23"
+PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.25"
 CONFIG = PROFILE / "config.ini"
-RUNTIME = ROOT / ".local" / "live-pillow-2.1.23"
+RUNTIME = ROOT / ".local" / "live-pillow-2.1.25"
 PATCHED_DLL = RUNTIME / "backend-patched-2.1.23" / "FactorioMCP.dll"
 SECONDS = 25
 

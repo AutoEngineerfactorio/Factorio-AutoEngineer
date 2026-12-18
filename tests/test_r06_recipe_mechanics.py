@@ -11,7 +11,7 @@ representative 2.1.23 recipe shape, so the shipped logic is proved by
 behaviour rather than by a string match.
 
 The authoritative field lists come from the verified offline 2.1.23
-prototype API (.local/factorio-api-offline/2.1.23/files/prototype-api.json).
+prototype API (.local/factorio-api-offline/2.1.25/files/prototype-api.json).
 """
 
 import unittest
@@ -20,7 +20,7 @@ from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER = ROOT / "backend-safety" / "Tools" / "RecipeResearchAdapter.cs"
-API = ROOT / ".local" / "factorio-api-offline" / "2.1.23" / "files" / "prototype-api.json"
+API = ROOT / ".local" / "factorio-api-offline" / "2.1.25" / "files" / "prototype-api.json"
 
 
 def lua_value(value: Any) -> str:

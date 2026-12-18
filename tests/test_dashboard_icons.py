@@ -64,7 +64,7 @@ class DataRootTests(unittest.TestCase):
 
         with patch.dict(os.environ, {}, clear=True):
             root = factorio_data_root()
-        self.assertIn("Factorio-Isolated-2.1.23", str(root))
+        self.assertIn("Factorio-Isolated-2.1.25", str(root))
         self.assertEqual(root.name, "data")
 
     def test_override_is_respected(self):
@@ -146,7 +146,7 @@ class ModIconTests(unittest.TestCase):
 
         with patch.dict(os.environ, {}, clear=True):
             root = factorio_mods_root()
-        self.assertIn("Factorio-Isolated-2.1.23", str(root))
+        self.assertIn("Factorio-Isolated-2.1.25", str(root))
         self.assertEqual(root.name, "mods")
 
     def test_mods_root_override_is_respected(self):

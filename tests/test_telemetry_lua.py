@@ -37,7 +37,7 @@ except ImportError:  # pragma: no cover - depends on the environment
     raise unittest.SkipTest("Install tests/requirements-lua.txt to run the Lua tests")
 
 SOURCE = (Path(__file__).resolve().parents[1] / "factorio-mod" /
-          "autoengineer-input_2.1.23" / "observation_telemetry.lua")
+          "autoengineer-input_2.1.25" / "observation_telemetry.lua")
 
 #: The flow precision indexes the 2.1.23 archive declares.
 PRECISION = {

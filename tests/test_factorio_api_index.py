@@ -15,8 +15,8 @@ import factorio_api_2123 as api  # noqa: E402
 
 class Factorio2123ApiLookup(unittest.TestCase):
     def test_archive_declares_supported_version(self):
-        self.assertEqual(api.runtime_api()["application_version"], "2.1.23")
-        self.assertEqual(api.prototype_api()["application_version"], "2.1.23")
+        self.assertEqual(api.runtime_api()["application_version"], "2.1.25")
+        self.assertEqual(api.prototype_api()["application_version"], "2.1.25")
 
     def test_find_known_class(self):
         entry = api.find_class("LuaGameScript")

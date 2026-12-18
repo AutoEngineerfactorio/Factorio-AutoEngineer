@@ -6,7 +6,7 @@ Factorio AutoEngineer is an experimental, locally powered AI companion project f
 
 > **Development status: experimental prototype.** This is not yet a downloadable, fully autonomous Factorio agent. Do not connect it to important saves or unattended servers.
 
-> **Supported game version: Factorio 2.1.23 only.** Earlier 2.0/2.1.22 installations are archived for rollback only. Future game-version upgrades require a deliberate compatibility review rather than automatic assumptions.
+> **Supported game version: Factorio 2.1.25.** Earlier 2.0/2.1.22 installations are archived for rollback only. Future game-version upgrades require a deliberate compatibility review rather than automatic assumptions.
 
 ## What works in our development prototype
 

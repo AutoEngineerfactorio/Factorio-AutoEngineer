@@ -4,7 +4,7 @@ Safety contract:
 * Never starts or stops Factorio. Attaches to the already running 2.1.23.
 * Calls ONLY ``autoengineer_policy`` and ``autoengineer_view``. Both read-only.
 * Never writes to the save; the digest is compared before and after.
-* Uses the patched backend in .local/live-pillow-2.1.23/backend-patched-2.1.23.
+* Uses the patched backend in .local/live-pillow-2.1.25/backend-patched-2.1.23.
 
 Usage:
     python -B tests/live_r08d_map_probe.py
@@ -25,11 +25,11 @@ sys.path.insert(0, str(ROOT / "agent"))
 from mcp import ClientSession, StdioServerParameters  # noqa: E402
 from mcp.client.stdio import stdio_client  # noqa: E402
 
-PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.23"
+PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.25"
 CONFIG = PROFILE / "config.ini"
 SAVE = PROFILE / "data" / "saves" / "autoengineer-test.zip"
-DLL = ROOT / ".local" / "live-pillow-2.1.23" / "backend-patched-2.1.23" / "FactorioMCP.dll"
-OUTPUT = ROOT / ".local" / "live-pillow-2.1.23" / "evidence" / "r08d-map-live.json"
+DLL = ROOT / ".local" / "live-pillow-2.1.25" / "backend-patched-2.1.23" / "FactorioMCP.dll"
+OUTPUT = ROOT / ".local" / "live-pillow-2.1.25" / "evidence" / "r08d-map-live.json"
 
 
 def log(message: str) -> None:
@@ -63,7 +63,7 @@ def backend_params(host: str, port: int, password: str) -> StdioServerParameters
             "Logging__LogLevel__Microsoft": "None",
         }
     )
-    runtime = ROOT / ".local" / "live-pillow-2.1.23" / "backend-runtime"
+    runtime = ROOT / ".local" / "live-pillow-2.1.25" / "backend-runtime"
     runtime.mkdir(parents=True, exist_ok=True)
     return StdioServerParameters(
         command="dotnet",

@@ -30,13 +30,13 @@ from performance_governor import owned_process_creationflags  # noqa: E402
 from r06_live_environment import MODDED_SAVE  # noqa: E402
 from ups_inference import InferenceDeferred, guarded_urlopen  # noqa: E402
 
-EXE = Path(r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22\bin\x64\factorio.exe")
+EXE = Path(r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25\bin\x64\factorio.exe")
 VANILLA_MODS = EXE.parents[2] / "mods"
-PY_MODS = ROOT / ".local/mod-test-mods/2.1.23"
-SAVES = ROOT / ".local/launcher-profiles/2.1.23/data/saves"
-AUTH = ROOT / ".local/live-pillow-2.1.23/client-profile/data/player-data.json"
-SETTINGS = ROOT / ".local/launcher-profiles/2.1.23/server-settings.json"
-PROFILE = ROOT / ".local/launcher-profiles/2.1.23/launcher.local.json"
+PY_MODS = ROOT / ".local/mod-test-mods/2.1.25"
+SAVES = ROOT / ".local/launcher-profiles/2.1.25/data/saves"
+AUTH = ROOT / ".local/live-pillow-2.1.25/client-profile/data/player-data.json"
+SETTINGS = ROOT / ".local/launcher-profiles/2.1.25/server-settings.json"
+PROFILE = ROOT / ".local/launcher-profiles/2.1.25/launcher.local.json"
 OUTPUT = ROOT / ".local/live-long-stress"
 
 def digest(file: Path) -> str:

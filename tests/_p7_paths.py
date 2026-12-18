@@ -2,7 +2,7 @@
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-LIVE = ROOT / ".local" / "live-pillow-2.1.23"
+LIVE = ROOT / ".local" / "live-pillow-2.1.25"
 OUT = ROOT / "memory" / "_p7_paths.txt"
 
 lines = []
@@ -26,7 +26,7 @@ if LIVE.is_dir():
 
 lines.append("")
 lines.append("--- launcher profile ---")
-launcher = ROOT / ".local" / "launcher-profiles" / "2.1.23"
+launcher = ROOT / ".local" / "launcher-profiles" / "2.1.25"
 if launcher.is_dir():
     for child in sorted(launcher.iterdir()):
         lines.append(f"  {child.name}{'/' if child.is_dir() else ''}")

@@ -30,7 +30,7 @@ class RichCatalogHandlerTests(unittest.TestCase):
         package.loaded.observation=obs
         package.loaded.observation_capabilities={}
         """)
-        lua.execute((ROOT / "factorio-mod/autoengineer-input_2.1.23/observation_catalog.lua").read_text(encoding="utf-8"))
+        lua.execute((ROOT / "factorio-mod/autoengineer-input_2.1.25/observation_catalog.lua").read_text(encoding="utf-8"))
         result = cast(Any, lua.eval("package.loaded.observation.HANDLERS.capabilities({page='1',page_size='16'})"))
         self.assertEqual(result["capabilities"]["source_fingerprint"], "fp")
         self.assertEqual(result["capabilities"]["machines"][1]["crafting_speed"], .75)

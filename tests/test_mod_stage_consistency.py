@@ -1,6 +1,6 @@
 ﻿"""Assert tested mod staging contains exactly the current source files.
 
-Both active 2.1.23 profiles are covered: the Pyanodons staging directory and
+Both active 2.1.25 profiles are covered: the Pyanodons staging directory and
 the isolated installation's portable mods directory (Vanilla + Space Age).
 The sync helper ``tests/sync_mod_stage.py`` writes both, so both are verified
 here.
@@ -13,8 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 
-SOURCE = ROOT / "factorio-mod" / "autoengineer-input_2.1.23"
-STAGED = ROOT / ".local" / "mod-test-mods" / "2.1.23" / "autoengineer-input_2.1.23"
+SOURCE = ROOT / "factorio-mod" / "autoengineer-input_2.1.25"
+STAGED = ROOT / ".local" / "mod-test-mods" / "2.1.25" / "autoengineer-input_2.1.25"
 
 
 def _source_files() -> set[Path]:

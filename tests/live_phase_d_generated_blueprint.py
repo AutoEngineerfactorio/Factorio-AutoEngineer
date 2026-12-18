@@ -28,7 +28,7 @@ def generated_exchange() -> tuple[str, int]:
         "status": "estimated", "machine_count": 2,
         "target": {"name": "iron-gear-wheel", "per_minute": 60},
         "source_fingerprint": "isolated-live-fixture-not-catalog",
-        "game_version": "2.1.23",
+        "game_version": "2.1.25",
     }
     infrastructure = (
         {"name": "transport-belt", "type": "transport-belt",

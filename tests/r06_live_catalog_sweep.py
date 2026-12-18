@@ -19,7 +19,7 @@ Safety contract:
 * Source-save digests are recorded before and after the sweep so any write
   would be detected.
 
-The evidence is written to ``.local/live-pillow-2.1.23/evidence/``.
+The evidence is written to ``.local/live-pillow-2.1.25/evidence/``.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = ROOT / ".local" / "live-pillow-2.1.23"
+BASE = ROOT / ".local" / "live-pillow-2.1.25"
 EVIDENCE = BASE / "evidence"
 RUNTIME = BASE / "backend-runtime"
 
@@ -53,10 +53,10 @@ RCON_SECRET = BASE / "rcon.secret.json"
 
 #: The isolated 2.1.23 executable. The directory still says Factorio_2.1.22;
 #: the version is read from the binary, never from the directory name.
-EXE = Path(r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22\bin\x64\factorio.exe")
+EXE = Path(r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25\bin\x64\factorio.exe")
 
 #: The Pyanodons mod directory of the isolated environment.
-MODS = ROOT / ".local" / "mod-test-mods" / "2.1.23"
+MODS = ROOT / ".local" / "mod-test-mods" / "2.1.25"
 
 #: The page size the sweep uses. The backend accepts 1..32.
 PAGE_SIZE = 32
@@ -106,7 +106,7 @@ def save_digests() -> dict[str, str]:
     digests: dict[str, str] = {}
     candidates = [
         BASE / "evidence" / "r06-reuse-a-save.zip",
-        ROOT / ".local" / "launcher-profiles" / "2.1.23" / "data"
+        ROOT / ".local" / "launcher-profiles" / "2.1.25" / "data"
         / "saves" / "autoengineer-test modded.zip",
     ]
     for path in candidates:

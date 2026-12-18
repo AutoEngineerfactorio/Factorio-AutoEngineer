@@ -14,7 +14,7 @@ class CatalogBuilderTests(unittest.TestCase):
         # The production builder reads Factorio's global game for speed pacing.
         # This fixture previously exposed only the mock's test_game alias.
         lua.execute("game=test_game")
-        factory = cast(Any, lua.execute((ROOT / "factorio-mod/autoengineer-input_2.1.23/observation_catalog_builder.lua").read_text(encoding="utf-8")))
+        factory = cast(Any, lua.execute((ROOT / "factorio-mod/autoengineer-input_2.1.25/observation_catalog_builder.lua").read_text(encoding="utf-8")))
         builder = factory(lua.eval("package.loaded.observation"), lua.eval("function() return test_game.tick end"))
         return lua, builder
 
@@ -61,7 +61,7 @@ class CatalogBuilderTests(unittest.TestCase):
 
     def test_real_capability_module_registers_and_uses_the_tick_callback(self):
         lua = snapshots.LuaRuntime(unpack_returned_tuples=True)
-        factory = lua.execute((ROOT / "factorio-mod/autoengineer-input_2.1.23/observation_catalog_builder.lua").read_text(encoding="utf-8"))
+        factory = lua.execute((ROOT / "factorio-mod/autoengineer-input_2.1.25/observation_catalog_builder.lua").read_text(encoding="utf-8"))
         cast(Any, lua.globals()).builder_factory = factory
         setup = "RECIPE_COUNT=40;BAD_INDEX_1=10;BAD_INDEX_2=35;" + snapshots.MOCK_FORCE
         setup += """
@@ -72,7 +72,7 @@ class CatalogBuilderTests(unittest.TestCase):
           HANDLERS={status=function() return {tick=game.tick,status='ok'} end,
             inventory=function() return {tick=game.tick,status='ok'} end}}
         """
-        setup += (ROOT / "factorio-mod/autoengineer-input_2.1.23/observation_capabilities.lua").read_text(encoding="utf-8")
+        setup += (ROOT / "factorio-mod/autoengineer-input_2.1.25/observation_capabilities.lua").read_text(encoding="utf-8")
         lua.execute(setup)
         lua.execute("game=test_game")
         caps, status = cast(Any, lua.eval("package.loaded.observation.catalog_snapshot(1,32)"))

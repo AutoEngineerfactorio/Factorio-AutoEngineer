@@ -152,7 +152,17 @@ internal sealed class AutoEngineerTools(FactorioService factorio, PathfindingSer
 
     [McpServerTool(Name = "get_player_position"), Description("Read the single connected player's position.")]
     public Task<string> Position(CancellationToken cancellationToken = default) =>
-        queue.ExecuteAsync(nameof(Position), pathfinding.GetPlayerPositionAsync, cancellationToken);
+        queue.ExecuteAsync(nameof(Position), PositionFromModAsync, cancellationToken);
+
+    // Factorio 2.1 holds the first raw Lua command for an achievements warning,
+    // so the position is read through the registered mod command instead.
+    private async Task<string> PositionFromModAsync(CancellationToken cancellationToken)
+    {
+        var status = await ModObservation.ObserveAsync(rcon, "status", [], cancellationToken);
+        return status.TryGetProperty("x", out var x) && status.TryGetProperty("y", out var y)
+            ? System.Text.Json.JsonSerializer.Serialize(new { x = x.GetDouble(), y = y.GetDouble() })
+            : status.GetRawText();
+    }
 
     [McpServerTool(Name = "scan_resources"), Description("Scan resources around the player, at most 50 tiles.")]
     public Task<string> Resources(double radius = 50, CancellationToken cancellationToken = default)

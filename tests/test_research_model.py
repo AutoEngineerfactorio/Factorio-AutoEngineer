@@ -1,7 +1,7 @@
 """Tests for the observed research model and the research observation reader.
 
 The document shape used here mirrors the **observed** live export of the
-``autoengineer-input_2.1.23`` mod, captured from the Pyanodons 2.1.23
+``autoengineer-input_2.1.25`` mod, captured from the Pyanodons 2.1.23
 profile (``script-output/autoengineer/research/current.json``). Every field
 name and value type matches that capture.
 """

@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 SOURCE = (Path(__file__).resolve().parents[1] /
-          "factorio-mod/autoengineer-input_2.1.23/observation_singleplayer_export.lua")
+          "factorio-mod/autoengineer-input_2.1.25/observation_singleplayer_export.lua")
 
 class PacingTests(unittest.TestCase):
     def test_speed_paced_heavy_export(self):

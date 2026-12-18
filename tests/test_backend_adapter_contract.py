@@ -6,7 +6,7 @@ from typing import Any, cast
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER = ROOT / "backend-safety" / "Tools" / "RecipeResearchAdapter.cs"
 PATCH = ROOT / "backend-safety" / "backend-safety.patch"
-MOD = ROOT / "factorio-mod" / "autoengineer-input_2.1.23"
+MOD = ROOT / "factorio-mod" / "autoengineer-input_2.1.25"
 #: The observation runs inside the mod now. The entity observation and the
 #: catalog observation are two separate modules.
 MOD_MAP = MOD / "observation_map.lua"
@@ -380,7 +380,7 @@ class FastViewPathContractTests(unittest.TestCase):
         so a new operation that is added to one side and forgotten on the
         other fails here instead of in a live game.
         """
-        parse = (ROOT / "factorio-mod" / "autoengineer-input_2.1.23"
+        parse = (ROOT / "factorio-mod" / "autoengineer-input_2.1.25"
                  / "observation_parse.lua").read_text(encoding="utf-8")
         operations_start = parse.index("parse.OPERATIONS")
         operations_end = parse.index("}", operations_start)

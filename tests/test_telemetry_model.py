@@ -1,7 +1,7 @@
 """Tests for the telemetry model: flow semantics, power units and speed.
 
 The model consumes the **live** mod document. The tests use the document
-shape the ``autoengineer-input_2.1.23`` mod writes, with the corrected flow
+shape the ``autoengineer-input_2.1.25`` mod writes, with the corrected flow
 semantics:
 
 * ``input`` is what the factory **consumes**;

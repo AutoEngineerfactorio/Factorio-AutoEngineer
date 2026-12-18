@@ -13,7 +13,7 @@ from typing import Any, Mapping
 
 from blueprint_encoder import encode_document
 from blueprint_generation import GenerationError, generate_production_blueprint
-from blueprint_library import BlueprintLibrary
+from blueprint_library import BLUEPRINTS_HOME, EXPORTS_HOME, BlueprintLibrary
 from qt_blueprint_studio import BlueprintStudio
 from qt_catalog import CatalogSnapshot
 
@@ -22,7 +22,7 @@ qtc = import_module("PySide6.QtCore")
 Qt = qtc.Qt
 QWidget = qtw.QWidget
 
-LIBRARY_HOME = Path(__file__).resolve().parents[1] / ".local" / "blueprint-library"
+LIBRARY_HOME = BLUEPRINTS_HOME / "library"
 MAX_BOOK_VIEW_ENTRIES = 500
 
 
@@ -352,7 +352,7 @@ class BlueprintWorkspace(QWidget):
 
     def import_file(self):
         name, _ = qtw.QFileDialog.getOpenFileName(
-            self, "Import blueprint or book", "", "Exchange strings (*.txt);;All files (*)")
+            self, "Import blueprint or book", str(EXPORTS_HOME), "Exchange strings (*.txt);;All files (*)")
         if not name:
             return
         if self.studio.load_path(Path(name)):

@@ -2,7 +2,7 @@
 
 Safety contract:
   * Uses the already-running isolated instance that owns the single persistent
-    test save ``.local/launcher-profiles/2.1.23/data/saves/autoengineer-test.zip``.
+    test save ``.local/launcher-profiles/2.1.25/data/saves/autoengineer-test.zip``.
   * Builds the patched backend into a SEPARATE directory so the running
     backend process and the installed backend are never modified.
   * Calls only the read-only MCP tools ``autoengineer_policy`` and
@@ -28,7 +28,7 @@ from mcp.client.stdio import stdio_client
 ROOT = Path(r"D:\AI\Factorio-AutoEngineer-Source")
 UPSTREAM = Path(r"D:\AI\Factorio-AutoEngineer\FactorioMCP")
 PATCH = ROOT / "backend-safety" / "backend-safety.patch"
-PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.23"
+PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.25"
 SAVE = PROFILE / "data" / "saves" / "autoengineer-test.zip"
 # A NEW directory. The running backend's own directory is never touched.
 WORK = ROOT / ".local" / "backend-build-r08"

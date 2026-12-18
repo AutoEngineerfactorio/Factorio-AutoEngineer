@@ -28,11 +28,11 @@ from live_phase_d_py_production import test_py_multi_crafting  # noqa: E402
 
 EXE = Path(os.environ.get(
     "AUTOENGINEER_DISPOSABLE_FACTORIO_EXE",
-    r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22\bin\x64\factorio.exe"))
+    r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25\bin\x64\factorio.exe"))
 CONFIG = ROOT / ".local/factorio-profiles/pyanodons-2-1-23/config/config.ini"
-MODS = ROOT / ".local/mod-test-mods/2.1.23"
+MODS = ROOT / ".local/mod-test-mods/2.1.25"
 SAVE = ROOT / ".local/factorio-profiles/pyanodons-2-1-23/saves/phase-d-fresh-disposable.zip"
-SETTINGS = ROOT / ".local/launcher-profiles/2.1.23/server-settings.json"
+SETTINGS = ROOT / ".local/launcher-profiles/2.1.25/server-settings.json"
 
 
 def port() -> int:

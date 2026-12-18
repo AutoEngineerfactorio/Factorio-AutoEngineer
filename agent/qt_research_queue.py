@@ -2,7 +2,7 @@
 
 The workspace shows **real** research state. Two sources feed it:
 
-* the observed research document that the ``autoengineer-input_2.1.23`` mod
+* the observed research document that the ``autoengineer-input_2.1.25`` mod
   writes to ``script-output/autoengineer/research/current.json`` — read
   through :mod:`research_observation`, which validates the save identifier,
   the mod signature and the observation age before the data is shown;

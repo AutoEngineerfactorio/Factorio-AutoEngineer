@@ -25,11 +25,11 @@ sys.path.insert(0, str(ROOT / "agent"))
 from launcher_services import Rcon  # noqa: E402
 from qt_telemetry import build_model  # noqa: E402
 
-EXE = Path(r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22\bin\x64\factorio.exe")
+EXE = Path(r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25\bin\x64\factorio.exe")
 MODS = EXE.parents[2] / "mods"
-SOURCE_SAVE = ROOT / ".local/launcher-profiles/2.1.23/data/saves/autoengineer-test.zip"
-SETTINGS = ROOT / ".local/launcher-profiles/2.1.23/server-settings.json"
-PLAYER_DATA = ROOT / ".local/live-pillow-2.1.23/client-profile/data/player-data.json"
+SOURCE_SAVE = ROOT / ".local/launcher-profiles/2.1.25/data/saves/autoengineer-test.zip"
+SETTINGS = ROOT / ".local/launcher-profiles/2.1.25/server-settings.json"
+PLAYER_DATA = ROOT / ".local/live-pillow-2.1.25/client-profile/data/player-data.json"
 BASE = ROOT / ".local/live-single-instance-creative"
 STAMP = time.strftime("%Y%m%d-%H%M%S")
 WORK = BASE / STAMP
@@ -106,9 +106,9 @@ def main() -> int:
     WORK.mkdir(parents=True, exist_ok=False)
     private_mods = WORK / "mods"
     shutil.copytree(MODS, private_mods)
-    source_telemetry = (ROOT / "factorio-mod/autoengineer-input_2.1.23"
+    source_telemetry = (ROOT / "factorio-mod/autoengineer-input_2.1.25"
                         / "observation_telemetry.lua")
-    destination = private_mods / "autoengineer-input_2.1.23/observation_telemetry.lua"
+    destination = private_mods / "autoengineer-input_2.1.25/observation_telemetry.lua"
     shutil.copy2(source_telemetry, destination)
     data = WORK / "data"
     data.mkdir()

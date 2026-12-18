@@ -13,7 +13,7 @@ Safety contract enforced by this module:
     items and never writes to the save.
   * Stops only the server process this harness started.
 
-Evidence is written to .local/live-pillow-2.1.23/evidence/ as JSON.
+Evidence is written to .local/live-pillow-2.1.25/evidence/ as JSON.
 """
 import argparse
 import asyncio
@@ -34,14 +34,14 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 ROOT = Path(r"D:\AI\Factorio-AutoEngineer-Source")
-BASE = ROOT / ".local" / "live-pillow-2.1.23"
+BASE = ROOT / ".local" / "live-pillow-2.1.25"
 EVIDENCE = BASE / "evidence"
 
 # The modded profile under test: the disposable modded save in the 2.1.23
 # launcher profile, the Pyanodons mod directory and the isolated executable.
-MODDED_SAVE = ROOT / ".local" / "launcher-profiles" / "2.1.23" / "data" / "saves" / "autoengineer-test modded.zip"
-MODS = ROOT / ".local" / "mod-test-mods" / "2.1.23"
-EXE = Path(r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22\bin\x64\factorio.exe")
+MODDED_SAVE = ROOT / ".local" / "launcher-profiles" / "2.1.25" / "data" / "saves" / "autoengineer-test modded.zip"
+MODS = ROOT / ".local" / "mod-test-mods" / "2.1.25"
+EXE = Path(r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25\bin\x64\factorio.exe")
 SERVER_SETTINGS = BASE / "server" / "server-settings.json"
 BASE_CONFIG = BASE / "server" / "config.ini"
 RESTRICTED_BACKEND = BASE / "backend-patched-2.1.23" / "FactorioMCP.dll"

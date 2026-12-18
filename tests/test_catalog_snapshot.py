@@ -23,7 +23,7 @@ class CatalogSnapshotTests(unittest.TestCase):
           HANDLERS={status=function() return {tick=game.tick,status='ok'} end,
             inventory=function() return {tick=game.tick,status='ok'} end}}
         """
-        code += (ROOT / "factorio-mod/autoengineer-input_2.1.23/observation_capabilities.lua").read_text(encoding="utf-8")
+        code += (ROOT / "factorio-mod/autoengineer-input_2.1.25/observation_capabilities.lua").read_text(encoding="utf-8")
         lua.execute(code)
         return lua
 

@@ -276,6 +276,7 @@ def _slug(name: str) -> str:
 #: The places a Factorio installation is looked for when the user has not
 #: selected one manually.
 COMMON_INSTALLATION_ROOTS: tuple[Path, ...] = (
+    Path(r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25"),
     Path(r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22"),
     Path(r"C:\Program Files (x86)\Steam\steamapps\common\Factorio"),
     Path(r"C:\Program Files\Factorio"),

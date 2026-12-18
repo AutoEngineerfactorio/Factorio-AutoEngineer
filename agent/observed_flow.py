@@ -6,6 +6,7 @@ from typing import Any, Mapping
 
 from effective_yield import yield_of_part
 from production_flow import FlowProcess, FlowRequest, nonnegative, solve_flow
+from read_only_planning import QUALIFIED_GAME_VERSIONS
 
 
 def material(part: Mapping[str, Any]) -> str:
@@ -52,9 +53,9 @@ def observed_processes(snapshot: Any, request: FlowRequest, *, allow_expected: b
                        machine_limits: Mapping[str, int] | None = None,
                        allow_partial: bool = False):
     """Expand upstream alternatives only; keep exclusions and machine evidence explicit."""
-    if (snapshot is None or snapshot.game_version != "2.1.23"
+    if (snapshot is None or snapshot.game_version not in QUALIFIED_GAME_VERSIONS
             or (not snapshot.complete and not allow_partial)):
-        raise ValueError("Complete current 2.1.23 observed catalog required")
+        raise ValueError("Complete current 2.1.23 or 2.1.25 observed catalog required")
     known_materials = {material(part) for recipe in snapshot.recipes
                        for group in ("ingredients", "products") for part in recipe.get(group, ())}
     requested = set(request.demands) | set(request.supplies) | set(request.surplus_capacity) | set(request.seed_inventory)

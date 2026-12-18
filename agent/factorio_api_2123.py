@@ -1,15 +1,15 @@
-"""Exact Factorio 2.1.23 API signature lookup for offline verification.
+"""Exact Factorio 2.1.25 API signature lookup for offline verification.
 
 This module is the machine-readable half of the project's exact-signature rule.
 Before modifying any Lua source, look the API up here instead of guessing.
 
 The single source of truth is the offline archive
-``.local/factorio-api-offline/2.1.23/files/``, which is a verbatim copy of the
-verified Factorio 2.1.23 installation's ``doc-html``. Its ``runtime-api.json``
-and ``prototype-api.json`` both declare ``application_version`` ``2.1.23``.
+``.local/factorio-api-offline/2.1.25/files/``, which is a verbatim copy of the
+verified Factorio 2.1.25 installation's ``doc-html``. Its ``runtime-api.json``
+and ``prototype-api.json`` both declare ``application_version`` ``2.1.25``.
 
-Every lookup fails closed: an API name that is absent from the 2.1.23 archive
-raises :class:`UnknownApiError` rather than returning a guess. Archived 2.1.22
+Every lookup fails closed: an API name that is absent from the 2.1.25 archive
+raises :class:`UnknownApiError` rather than returning a guess. Archived 2.1.23, 2.1.22
 and 2.0.77 copies are deliberately **not** consulted, so a name that only
 exists in an older version is reported as unknown instead of silently
 succeeding.
@@ -23,7 +23,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-SUPPORTED_VERSION = "2.1.23"
+SUPPORTED_VERSION = "2.1.25"
 
 ARCHIVE_ROOT = Path(__file__).resolve().parents[1] / ".local" / "factorio-api-offline"
 SUPPORTED_ARCHIVE = ARCHIVE_ROOT / SUPPORTED_VERSION / "files"
@@ -32,7 +32,7 @@ PROTOTYPE_API = SUPPORTED_ARCHIVE / "prototype-api.json"
 
 
 class UnknownApiError(KeyError):
-    """Raised when an API name is not present in the 2.1.23 archive."""
+    """Raised when an API name is not present in the 2.1.25 archive."""
 
     def __init__(self, kind: str, name: str) -> None:
         self.kind = kind
@@ -64,20 +64,20 @@ def _load(path: Path) -> dict:
 
 @lru_cache(maxsize=None)
 def runtime_api() -> dict:
-    """The 2.1.23 runtime (control stage) API document."""
+    """The 2.1.25 runtime (control stage) API document."""
     return _load(RUNTIME_API)
 
 
 @lru_cache(maxsize=None)
 def prototype_api() -> dict:
-    """The 2.1.23 prototype (data stage) API document."""
+    """The 2.1.25 prototype (data stage) API document."""
     return _load(PROTOTYPE_API)
 
 
 def _classes(stage: str) -> list:
     """Return the class list of the requested stage.
 
-    The 2.1.23 archive stores the two stages under different keys: the
+    The 2.1.25 archive stores the two stages under different keys: the
     runtime (control stage) document keeps its classes under ``classes`` and
     the prototype (data stage) document keeps them under ``prototypes``.
     """
@@ -87,7 +87,7 @@ def _classes(stage: str) -> list:
 
 
 def find_class(name: str, stage: str = "runtime") -> dict:
-    """Return the 2.1.23 class definition, or raise :class:`UnknownApiError`."""
+    """Return the 2.1.25 class definition, or raise :class:`UnknownApiError`."""
     for entry in _classes(stage):
         if entry.get("name") == name:
             return entry
@@ -95,7 +95,7 @@ def find_class(name: str, stage: str = "runtime") -> dict:
 
 
 def find_method(class_name: str, method_name: str, stage: str = "runtime") -> dict:
-    """Return the exact 2.1.23 method signature, or raise :class:`UnknownApiError`.
+    """Return the exact 2.1.25 method signature, or raise :class:`UnknownApiError`.
 
     The returned mapping contains ``name``, ``parameters``, ``return_type`` and
     ``description`` exactly as the official archive records them.
@@ -108,9 +108,9 @@ def find_method(class_name: str, method_name: str, stage: str = "runtime") -> di
 
 
 def find_property(class_name: str, property_name: str, stage: str = "runtime") -> dict:
-    """Return the exact 2.1.23 property definition, or raise.
+    """Return the exact 2.1.25 property definition, or raise.
 
-    The 2.1.23 archive stores a class's readable members under two different
+    The 2.1.25 archive stores a class's readable members under two different
     keys depending on the stage. A **runtime** class (control stage) keeps
     them in ``attributes``; a **prototype** class (data stage) keeps them in
     ``properties``. Both are searched, so a runtime attribute such as
@@ -126,7 +126,7 @@ def find_property(class_name: str, property_name: str, stage: str = "runtime") -
 
 
 def find_event(name: str) -> dict:
-    """Return the exact 2.1.23 event definition and its payload fields."""
+    """Return the exact 2.1.25 event definition and its payload fields."""
     for event in runtime_api()["events"]:
         if event.get("name") == name:
             return event
@@ -134,7 +134,7 @@ def find_event(name: str) -> dict:
 
 
 def event_fields(name: str) -> set:
-    """The documented payload field names of a 2.1.23 event."""
+    """The documented payload field names of a 2.1.25 event."""
     return {field["name"] for field in find_event(name).get("data", [])}
 
 
@@ -158,7 +158,7 @@ def method_signature(class_name: str, method_name: str, stage: str = "runtime") 
 
 
 def has_api(name: str, stage: str = "runtime") -> bool:
-    """Whether ``name`` exists in the 2.1.23 archive at all.
+    """Whether ``name`` exists in the 2.1.25 archive at all.
 
     Useful as a fail-closed guard before editing Lua: if this returns False the
     API is unverified and must be reported rather than assumed.

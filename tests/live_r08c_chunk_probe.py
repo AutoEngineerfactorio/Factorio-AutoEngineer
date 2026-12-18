@@ -8,7 +8,7 @@ Safety contract enforced by this module:
   read-only. No walk, no operation, no arm, no renew, no gameplay command.
 * It never writes to the save. The save digest is compared before and after.
 * It uses the freshly built patched backend from
-  ``.local/live-pillow-2.1.23/backend-patched-2.1.23`` so the new chunk
+  ``.local/live-pillow-2.1.25/backend-patched-2.1.23`` so the new chunk
   arguments are actually exercised.
 
 Usage:
@@ -32,11 +32,11 @@ from dashboard_chunk_grid import CHUNK_TILES  # noqa: E402
 from mcp import ClientSession, StdioServerParameters  # noqa: E402
 from mcp.client.stdio import stdio_client  # noqa: E402
 
-PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.23"
+PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.25"
 CONFIG = PROFILE / "config.ini"
 SAVE = PROFILE / "data" / "saves" / "autoengineer-test.zip"
-DLL = ROOT / ".local" / "live-pillow-2.1.23" / "backend-patched-2.1.23" / "FactorioMCP.dll"
-OUTPUT = ROOT / ".local" / "live-pillow-2.1.23" / "evidence" / "r08c-chunk-live.json"
+DLL = ROOT / ".local" / "live-pillow-2.1.25" / "backend-patched-2.1.23" / "FactorioMCP.dll"
+OUTPUT = ROOT / ".local" / "live-pillow-2.1.25" / "evidence" / "r08c-chunk-live.json"
 
 EXPECTED_TOOLS = {
     "autoengineer_operation_preview",
@@ -86,7 +86,7 @@ def backend_params(host: str, port: int, password: str) -> StdioServerParameters
             "Logging__LogLevel__Microsoft": "None",
         }
     )
-    runtime = ROOT / ".local" / "live-pillow-2.1.23" / "backend-runtime"
+    runtime = ROOT / ".local" / "live-pillow-2.1.25" / "backend-runtime"
     runtime.mkdir(parents=True, exist_ok=True)
     return StdioServerParameters(command="dotnet", args=[str(DLL)], env=env, cwd=str(runtime))
 

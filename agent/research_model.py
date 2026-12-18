@@ -1,7 +1,7 @@
 """Technology graph model derived from an observed Factorio research export.
 
 The model is built from the **observed** research document that the
-``autoengineer-input_2.1.23`` mod writes to
+``autoengineer-input_2.1.25`` mod writes to
 ``script-output/autoengineer/research/current.json``. Every field used here is
 a field the mod reads from a real Factorio 2.1.23 runtime object:
 

@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = [ROOT / ".local/blueprint-library",
+SOURCES = [ROOT / "blueprints/library",
            ROOT / ".local/factorio-training/community-sources"]
 DEST = ROOT / ".local/factorio-training/community-index"
 PATTERN = re.compile(r"(?<![A-Za-z0-9+/])0[A-Za-z0-9+/=]{100,}")

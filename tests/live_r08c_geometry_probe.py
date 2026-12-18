@@ -21,9 +21,9 @@ sys.path.insert(0, str(ROOT / "agent"))
 from mcp import ClientSession, StdioServerParameters  # noqa: E402
 from mcp.client.stdio import stdio_client  # noqa: E402
 
-PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.23"
+PROFILE = ROOT / ".local" / "launcher-profiles" / "2.1.25"
 CONFIG = PROFILE / "config.ini"
-DLL = ROOT / ".local" / "live-pillow-2.1.23" / "backend-patched-2.1.23" / "FactorioMCP.dll"
+DLL = ROOT / ".local" / "live-pillow-2.1.25" / "backend-patched-2.1.23" / "FactorioMCP.dll"
 
 
 def read_socket():
@@ -51,7 +51,7 @@ def backend_params(host, port, password):
         "Logging__LogLevel__Default": "None",
         "Logging__LogLevel__Microsoft": "None",
     })
-    runtime = ROOT / ".local" / "live-pillow-2.1.23" / "backend-runtime"
+    runtime = ROOT / ".local" / "live-pillow-2.1.25" / "backend-runtime"
     runtime.mkdir(parents=True, exist_ok=True)
     return StdioServerParameters(command="dotnet", args=[str(DLL)], env=env, cwd=str(runtime))
 

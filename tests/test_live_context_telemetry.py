@@ -8,7 +8,7 @@ try:
 except ImportError:
     raise unittest.SkipTest("Lua runtime unavailable")
 
-SOURCE = Path(__file__).resolve().parents[1] / "factorio-mod/autoengineer-input_2.1.23/observation_telemetry.lua"
+SOURCE = Path(__file__).resolve().parents[1] / "factorio-mod/autoengineer-input_2.1.25/observation_telemetry.lua"
 
 
 class ContextTelemetryTests(unittest.TestCase):

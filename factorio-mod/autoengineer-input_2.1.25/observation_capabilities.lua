@@ -583,7 +583,8 @@ do
             end
             local function exclusion_reason(recipe, ingredients, products,
                                             crafting_time, category)
-                if type(recipe) ~= "table" then return "recipe_shape" end
+                -- A live LuaRecipe is userdata; offline mocks are tables.
+                if type(recipe) ~= "table" and type(recipe) ~= "userdata" then return "recipe_shape" end
                 if type(crafting_time) ~= "number" or crafting_time ~= crafting_time
                     or crafting_time <= 0 or crafting_time == math.huge then
                     return "bad_crafting_time"
@@ -607,7 +608,7 @@ do
                 local name = recipe_names[i]
                 local recipe = force.recipes[name]
                 local ingredients = normalized_parts(recipe.ingredients, 16, false)
-                local products = normalized_parts(recipe.products, 8, true)
+                local products = normalized_parts(recipe.products, 32, true)
                 local crafting_time = recipe.energy
                 local category_list = recipe_categories(recipe)
                 -- Factorio 2.1 recipes may declare several categories.

@@ -29,7 +29,7 @@ except ImportError:
         "Install tests/requirements-lua.txt to run the mod observation tests")
 
 ROOT = Path(__file__).resolve().parents[1]
-MOD = ROOT / "factorio-mod/autoengineer-input_2.1.23"
+MOD = ROOT / "factorio-mod/autoengineer-input_2.1.25"
 CONTROL = MOD / "control.lua"
 
 #: The observation modules the control stage loads, in load order.

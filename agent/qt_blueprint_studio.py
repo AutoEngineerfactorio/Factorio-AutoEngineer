@@ -14,6 +14,7 @@ from blueprint_codec import MAX_ENCODED_CHARS, BlueprintError
 from blueprint_document import decode, describe
 from blueprint_editor import BlueprintEditError, BlueprintHistory
 from blueprint_encoder import encode_document
+from blueprint_library import EXPORTS_HOME
 from qt_blueprint_designer import BlueprintDesigner
 from qt_blueprint_library_panel import BlueprintLibraryPanel
 from qt_factorio_icons import icon_pixmap
@@ -412,7 +413,7 @@ class BlueprintStudio(QWidget):
 
     def open_file(self):
         name, _ = qtw.QFileDialog.getOpenFileName(
-            self, "Open Factorio blueprint exchange string", "", "Text files (*.txt);;All files (*)")
+            self, "Open Factorio blueprint exchange string", str(EXPORTS_HOME), "Text files (*.txt);;All files (*)")
         if name:
             self.load_path(Path(name))
 
@@ -424,8 +425,9 @@ class BlueprintStudio(QWidget):
     def save_file(self):
         if self.document is None or not self.export_text:
             return
+        EXPORTS_HOME.mkdir(parents=True, exist_ok=True)
         name, _ = qtw.QFileDialog.getSaveFileName(
-            self, "Export Factorio blueprint string", "blueprint.txt", "Text files (*.txt)")
+            self, "Export Factorio blueprint string", str(EXPORTS_HOME / "blueprint.txt"), "Text files (*.txt)")
         if name:
             try:
                 Path(name).write_text(self.export_text + "\n", encoding="utf-8")

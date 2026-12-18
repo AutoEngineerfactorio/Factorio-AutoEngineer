@@ -13,7 +13,7 @@ class DashboardIconPaths(unittest.TestCase):
     def test_default_uses_isolated_factorio(self):
         with patch.dict(os.environ, {}, clear=True):
             root = factorio_data_root()
-        self.assertIn("Factorio-Isolated-2.1.23", str(root))
+        self.assertIn("Factorio-Isolated-2.1.25", str(root))
         self.assertEqual(root.name, "data")
 
     def test_override_is_respected(self):

@@ -43,7 +43,7 @@ from settings_store import effective_settings  # noqa: E402
 #: The installations this project knows about. They are **candidates**:
 #: the preflight reports what it finds and never assumes one is right.
 KNOWN_INSTALLATIONS = (
-    Path(r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22"),
+    Path(r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25"),
     Path(r"C:\Program Files (x86)\Steam\steamapps\common\Factorio"),
     Path(r"C:\Program Files\Factorio"),
 )

@@ -23,7 +23,7 @@ def main() -> int:
 
     print("=== lock owners")
     locks = STORE / "locks"
-    for name in ("factorio-mod/autoengineer-input_2.1.23/observation_logistics.lua",
+    for name in ("factorio-mod/autoengineer-input_2.1.25/observation_logistics.lua",
                  "tests/test_r10b_mod_logistics.py",
                  "tests/live_r10b_inventory_acceptance.py"):
         digest = hashlib.sha256(name.encode("utf-8")).hexdigest()

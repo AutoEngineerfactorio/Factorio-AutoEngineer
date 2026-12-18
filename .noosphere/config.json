@@ -1,0 +1,17 @@
+{
+  "project_id": "factorio-autoengineer-source",
+  "relayer_url": "http://127.0.0.1:3001",
+  "checkpoint_debounce_ms": 8000,
+  "context_refresh_ms": 300000,
+  "privacy": {
+    "checkpoint_content": "metadata-only",
+    "include_diff": false,
+    "share_journal": true,
+    "capture_master_prompt": true
+  },
+  "onboarding": {
+    "auto_baseline": true,
+    "history_commits": 50
+  },
+  "adapters": []
+}

@@ -13,21 +13,21 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "memory" / "_p7_preflight.json"
 
-VANILLA_ROOT = pathlib.Path(r"D:\AI\Factorio-Isolated-2.1.23\Factorio_2.1.22")
-LAUNCHER = ROOT / ".local" / "launcher-profiles" / "2.1.23"
-LIVE = ROOT / ".local" / "live-pillow-2.1.23"
-MOD_SOURCE = ROOT / "factorio-mod" / "autoengineer-input_2.1.23"
+VANILLA_ROOT = pathlib.Path(r"D:\AI\Factorio-Isolated-2.1.25\Factorio_2.1.25")
+LAUNCHER = ROOT / ".local" / "launcher-profiles" / "2.1.25"
+LIVE = ROOT / ".local" / "live-pillow-2.1.25"
+MOD_SOURCE = ROOT / "factorio-mod" / "autoengineer-input_2.1.25"
 
 PROFILES = {
     "vanilla-space-age": {
         "root": VANILLA_ROOT,
-        "mods": VANILLA_ROOT / "mods" / "autoengineer-input_2.1.23",
+        "mods": VANILLA_ROOT / "mods" / "autoengineer-input_2.1.25",
         "config": VANILLA_ROOT / "config" / "config.ini",
         "player_data": VANILLA_ROOT / "data" / "player-data.json",
     },
     "pyanodons": {
         "root": LIVE,
-        "mods": ROOT / ".local" / "mod-test-mods" / "2.1.23" / "autoengineer-input_2.1.23",
+        "mods": ROOT / ".local" / "mod-test-mods" / "2.1.25" / "autoengineer-input_2.1.25",
         "config": LIVE / "client-profile" / "config.ini",
         "player_data": LIVE / "client-profile" / "data" / "player-data.json",
     },

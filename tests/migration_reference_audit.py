@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHECKS = [
     ("launcher profile 2.1.23", ROOT / ".local/launcher-profiles/2.1.23/launcher.local.json"),
     ("live profile 2.1.23", ROOT / ".local/live-pillow-2.1.23"),
-    ("input helper mod 2.1.23", ROOT / "factorio-mod/autoengineer-input_2.1.23/info.json"),
+    ("input helper mod 2.1.25", ROOT / "factorio-mod/autoengineer-input_2.1.25/info.json"),
     ("archived input helper mod 2.1.22", ROOT / "factorio-mod/autoengineer-input_2.1.22/info.json"),
     ("archived launcher profile 2.0.77", ROOT / ".local/launcher-profiles/2.0.77"),
     ("archived launcher profile 2.1.22", ROOT / ".local/launcher-profiles/2.1.22"),
