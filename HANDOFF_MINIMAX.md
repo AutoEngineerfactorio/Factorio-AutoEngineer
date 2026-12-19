@@ -63,7 +63,7 @@ $env:PYTHONPATH="agent;tests;training"; $env:QT_QPA_PLATFORM="offscreen"; .\.ven
 
 ## Rules to keep
 
-- Read `.clinerules` and `AGENTS.md` if present. Never print credentials.
+- Read the rules in the `.clinerules` folder first. Never print credentials.
 - Use the isolated game copy for tests; do not write to Steam or main saves.
 - AI Helper mode never places or changes anything in the game.
 - Commit and push only when the user asks.
