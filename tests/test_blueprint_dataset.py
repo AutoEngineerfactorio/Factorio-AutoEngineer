@@ -116,7 +116,7 @@ class DatasetTests(unittest.TestCase):
         folder = self.home / "save" / "g1"
         folder.mkdir(parents=True)
         (folder / "complete.json").write_text("{}")
-        args = argparse.Namespace(catalog=None, home=self.home, sets=["Mods"], rates=[30.0])
+        args = argparse.Namespace(catalog=None, home=self.home, sets=["Mods"], rates=[30.0], test=False)
         started: list[list[str]] = []
         with mock.patch.object(dataset, "latest_export", return_value=folder):
             with mock.patch.object(dataset, "generator_id", return_value="one"):

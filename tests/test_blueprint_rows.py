@@ -14,7 +14,7 @@ except ImportError:
     raise unittest.SkipTest("Install tests/requirements-lua.txt to run the offline game tests")
 
 from blueprint_codec import decode_payload
-from blueprint_rows import generate
+from blueprint_rows import _port_columns, generate
 
 MOD = offline.ROOT / "factorio-mod/autoengineer-input_2.1.25"
 STEP = {0: (0, -1), 4: (1, 0), 8: (0, 1), 12: (-1, 0)}
@@ -161,6 +161,13 @@ class Checker:
                             links[spot].add(there)
                             links[there].add(spot)
                         break
+        # A pump carries the same fluid on into the next line.
+        for pump in (e for e in self.entities if e["kind"] == "pump"):
+            above, below = (pump["x"], pump["y"] - 1), (pump["x"], pump["y"] + 2)
+            self.case.assertIn(above, pipes, "a pump takes from nothing")
+            self.case.assertIn(below, pipes, "a pump feeds nothing")
+            links[above].add(below)
+            links[below].add(above)
         network = {}
         for spot in pipes:
             waiting = [spot]
@@ -259,7 +266,7 @@ class Checker:
         for output in (o for o in self.result["outputs"] if o["kind"] == "belt"):
             self.case.assertIn(output["item"], carried.get((output["x"], output["y"]), set()))
         self.check_fluids()
-        self.check_power(inserters + self.machines)
+        self.check_power(inserters + self.machines + [e for e in self.entities if e["kind"] == "pump"])
 
     def check_power(self, consumers):
         poles = {e["entity_number"]: e for e in self.entities if e["row"].get("type") == "electric-pole"}
@@ -328,6 +335,47 @@ class VanillaBlueprints(unittest.TestCase):
         self.assertEqual(result["status"], "ok", result)
         self.assertGreater(result["modules"], 1)
         Checker(self, self.game, self.catalog, result).check()
+
+    def test_slow_inserters_get_more_machines(self):
+        import copy
+        request = {"item": "electronic-circuit", "per_minute": 60}
+        slow = copy.deepcopy(self.catalog)
+        for row in slow["infrastructure"]:
+            if row["type"] == "inserter":
+                row["inserter_rotation_speed"] /= 8
+        quick, many = generate(self.catalog, request), generate(slow, request)
+        def count(result):
+            return sum(stage["count"] for stage in result["stages"])
+        self.assertGreater(count(many), count(quick))
+        self.assertTrue(any("inserters limit" in warning for warning in many["warnings"]))
+
+    def test_long_pipelines_get_powered_pumps(self):
+        result = generate(self.catalog, {"item": "selector-combinator", "per_minute": 15})
+        self.assertEqual(result["status"], "ok", result.get("reason"))
+        checker = Checker(self, self.game, self.catalog, result)
+        pumps = [e for e in checker.entities if e["kind"] == "pump"]
+        self.assertTrue(pumps)
+        self.assertGreater(max(e["y"] for e in checker.entities), 320)
+        checker.check()
+
+    def test_unnamed_fluids_take_the_machines_last_ports(self):
+        machine = {"size": {"width": 5, "height": 5}, "fluid_ports": [
+            {"index": index, "production_type": "input", "direction": 8,
+             "positions": [{"x": x, "y": 2}]} for index, x in ((1, -2), (2, 0), (3, 2))]}
+
+        def columns(*named):
+            parts = [{"name": f"f{n}", "fluidbox_index": index} for n, index in enumerate(named)]
+            return [column for _, column, _ in _port_columns(machine, parts, "input", 0) or []]
+
+        self.assertEqual(columns(1, 2), [2, 4])          # the mod's own numbering
+        self.assertEqual(columns(None, None), [2, 4])
+        self.assertEqual(columns(2, 3), [2, 4])          # named by the recipe
+        self.assertEqual(columns(1), [0])
+
+    def test_a_fluid_is_never_made_from_itself_by_barrels(self):
+        result = generate(self.catalog, {"item": "water", "per_minute": 60})
+        if result["status"] == "ok":
+            self.assertNotIn("water-barrel", [stage["recipe"] for stage in result.get("stages") or []])
 
     def test_unbuildable_requests_say_why(self):
         for request in ({"item": "no-such-item", "per_minute": 1},

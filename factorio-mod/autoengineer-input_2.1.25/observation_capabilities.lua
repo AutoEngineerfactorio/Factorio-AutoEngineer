@@ -536,6 +536,18 @@ do
                     result[#result+1] = row
                 end
                 if count ~= #source then return nil end
+                -- Fluids without a named box fill the machine's boxes in the
+                -- game's order, which the sort below would lose.
+                local fluids, named = {}, false
+                for _, row in ipairs(result) do
+                    if row.type == "fluid" then
+                        fluids[#fluids+1] = row
+                        named = named or row.fluidbox_index ~= nil
+                    end
+                end
+                if #fluids > 1 and not named then
+                    for index, row in ipairs(fluids) do row.fluidbox_index = index end
+                end
                 table.sort(result, function(a,b)
                     if a.name ~= b.name then return a.name < b.name end
                     if a.type ~= b.type then return a.type < b.type end

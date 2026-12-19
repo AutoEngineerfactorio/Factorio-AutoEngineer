@@ -4,7 +4,7 @@ local observation = require("observation")
 local PAGE_SIZE = 32
 -- Raise this when the exported rows change, so saves write their catalog again
 -- even though the mod list is the same.
-local CATALOG_FORMAT = 2
+local CATALOG_FORMAT = 3
 local PERIOD = 60
 local MAX_SPEED = 64
 local MARKER_SECONDS = 10

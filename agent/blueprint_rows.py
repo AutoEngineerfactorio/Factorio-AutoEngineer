@@ -44,6 +44,11 @@ BELT_ITEMS_PER_SPEED = 480.0
 MAX_STAGES = 40
 MAX_DEPTH = 12
 MAX_MACHINES = 2000
+# One fluid line may not be longer than 320 tiles; pump well before that.
+PUMP_EVERY = 250
+
+# A real inserter picking from a belt falls a little short of its turning speed.
+INSERTER_SHARE = 0.85
 MAX_ENTITIES = 20000               # the blueprint codec's own limit
 
 TOOL = {
@@ -91,6 +96,7 @@ class Kit:
     pole: Mapping[str, Any]
     pipe: Mapping[str, Any]
     pipe_tunnel: Mapping[str, Any]
+    pump: Mapping[str, Any] = field(default_factory=dict)    # empty when unavailable
     warnings: list[str] = field(default_factory=list)
 
     @property
@@ -148,8 +154,10 @@ def choose_kit(infrastructure: list[Mapping[str, Any]], belt_name: str | None = 
                key=lambda row: row["name"], default=None)
     tunnel = max((row for row in of("pipe-to-ground") if (row.get("max_distance") or 0) >= 2),
                  key=lambda row: (row["max_distance"], row["name"]), default=None)
+    pump = min((row for row in of("pump") if _size(row) == (1, 2)),
+               key=lambda row: row["name"], default=None)
     return Kit(belt, underground, splitter or {}, inserter, fastest(2) or {}, pole, pipe or {},
-               tunnel or {})
+               tunnel or {}, pump or {})
 
 
 @dataclass
@@ -204,8 +212,17 @@ def _port_columns(machine: Mapping[str, Any], parts: list, kind: str,
     order = sorted(boxes)
     free = list(order)
     result = []
-    for part in parts:
+    named = [int(part.get("fluidbox_index") or 0) for part in parts]
+    # The game gives fluids that name no box the machine's last boxes, in order.
+    # The mod numbers several such fluids 1, 2, ... to record that order.
+    shift = 0
+    if kind == "input" and len(parts) > 1 and (
+            not any(named) or sorted(named) == list(range(1, len(parts) + 1))):
+        shift = max(0, len(order) - len(parts))
+    for position, part in enumerate(parts, 1):
         wanted = int(part.get("fluidbox_index") or 0)
+        if shift:
+            wanted = (wanted or position) + shift
         if wanted:
             if not 1 <= wanted <= len(order) or order[wanted - 1] not in free:
                 return None
@@ -376,6 +393,11 @@ class Planner:
             raise Unsupported(f"more than {MAX_STAGES} stages; mark some items as external")
 
         parts = recipe.get("ingredients") or []
+        # A fluid made from itself, as by filling and emptying barrels, never flows.
+        for part in parts:
+            if part.get("type") == "fluid" and part["name"] in ancestors:
+                raise Unsupported(f"recipe {recipe['name']!r} needs {part['name']}, "
+                                  "which it is meant to help make")
         fluids_in = [part for part in parts if part.get("type") == "fluid"]
         fluids_out = [part for part in products if part.get("type") == "fluid"]
         amounts = {part["name"]: float(part["amount"]) for part in parts if part.get("type") == "item"}
@@ -442,6 +464,36 @@ def _raw_belts(stage: Stage) -> list[list[str]]:
     return [names[i:i + 2] for i in range(0, len(names), 2)]
 
 
+def _belts(stage: Stage) -> list[tuple[str, list[str]]]:
+    """Return the input belts, busiest first: the first gets the faster inserter."""
+    belts = [("made:" + child.item, [child.item]) for child in stage.children]
+    belts += [("raw:" + "+".join(group), group) for group in _raw_belts(stage)]
+    return sorted(belts, key=lambda belt: -_amount(stage, belt[1]))
+
+
+def _amount(stage: Stage, names: list[str]) -> float:
+    """Items per craft that arrive on the belt carrying ``names``."""
+    return sum((stage.made.get(n) or stage.raw.get(n) or 0) for n in names)
+
+
+def _craft_rate(stage: Stage, kit: Kit) -> float:
+    """Crafts per second of one machine as its inserters allow.
+
+    A machine whose inserters cannot keep up never runs at full speed, so more
+    machines are placed.  Stack bonuses are not counted on.
+    """
+    rate = stage.machine_rate
+    flows = [(kit.inserter if slot == 0 else kit.long_inserter, _amount(stage, names))
+             for slot, (_, names) in enumerate(_belts(stage))]
+    if stage.belt_output:
+        flows.append((kit.inserter, stage.output_load))
+    for inserter, amount in flows:
+        speed = inserter.get("inserter_rotation_speed")
+        if speed and amount > 0:
+            rate = min(rate, speed * 60 * INSERTER_SHARE / amount)
+    return rate
+
+
 def _module_rate(root: Stage, kit: Kit) -> float:
     """Return the largest final output per second one set of rows can carry."""
     _set_flows(root, 1.0)
@@ -495,6 +547,53 @@ class Row:
         return (self.machines - 1) * self.stage.fit.cell + column
 
 
+def _pump_rows(first: int, last: int, rows_used: Mapping[int, Any]) -> list[int]:
+    """Choose where a north-to-south pipeline gets pumps, clear of crossing rows."""
+    pumps: list[int] = []
+    start = first
+    while last - start > PUMP_EVERY:
+        for y in range(start + PUMP_EVERY, start + 1, -1):
+            if y + 2 <= last and y not in rows_used and y + 1 not in rows_used:
+                break
+        else:
+            raise Unsupported("there is no room for a pump in a long pipeline")
+        pumps.append(y)
+        start = y + 2
+    return pumps
+
+
+def _power_pump(canvas: Canvas, kit: Kit, wires: list[list[int]],
+                rows_used: Mapping[int, list[tuple[int, int]]], x: int, y: int) -> None:
+    """Put a pole beside a pump and string poles from it to the network."""
+    reach = float(kit.pole["max_wire_distance"])
+    poles = {e["entity_number"]: (math.floor(e["position"]["x"]), math.floor(e["position"]["y"]))
+             for e in canvas.entities if e["name"] == kit.pole["name"]}
+
+    def free(spot: tuple[int, int]) -> bool:
+        return spot not in canvas.taken and not any(
+            a <= spot[0] <= b for a, b in rows_used.get(spot[1], ()))
+
+    here = (x, y)
+    number = canvas.add(kit.pole["name"], x, y)
+    for _ in range(100):
+        target, where = min(poles.items(), key=lambda pole: math.dist(here, pole[1]))
+        if math.dist(here, where) <= reach:
+            wires.append([number, COPPER_WIRE, target, COPPER_WIRE])
+            return
+        span = int(reach)
+        steps = [(here[0] + dx, here[1] + dy)
+                 for dx in range(-span, span + 1) for dy in range(-span, span + 1)
+                 if math.hypot(dx, dy) <= reach]
+        best = min((spot for spot in steps if free(spot)),
+                   key=lambda spot: (math.dist(spot, where), spot), default=None)
+        if best is None or math.dist(best, where) >= math.dist(here, where):
+            break
+        added = canvas.add(kit.pole["name"], *best)
+        wires.append([number, COPPER_WIRE, added, COPPER_WIRE])
+        number, here = added, best
+    raise Unsupported(f"{kit.pole['name']} cannot carry power to a pump")
+
+
 def _run(canvas: Canvas, kit: Kit, y: int, start: int, end: int, pipe: bool) -> None:
     """Lay a belt or pipe on row ``y`` from start to end, under anything there."""
     step = 1 if end >= start else -1
@@ -532,8 +631,7 @@ def _place_row(canvas: Canvas, kit: Kit, row: Row, top: int) -> tuple[int, int, 
     """Choose the row's heights and place machines, inserters and risers."""
     stage, fit = row.stage, row.stage.fit
     width, height = _size(stage.machine) or (1, 1)
-    belts = [("made:" + child.item, [child.item]) for child in stage.children]
-    belts += [("raw:" + "+".join(group), group) for group in _raw_belts(stage)]
+    belts = _belts(stage)
     ports = fit.fluids_in + fit.fluids_out
     above = [port for port in ports if port[2] == NORTH]
     beneath = [port for port in ports if port[2] == SOUTH]
@@ -578,7 +676,6 @@ def _place_row(canvas: Canvas, kit: Kit, row: Row, top: int) -> tuple[int, int, 
                 raise Unsupported("an underground pipe cannot reach the machine from here")
             canvas.add(kit.pipe_tunnel["name"], x + column, y_out, direction=NORTH)
             canvas.add(kit.pipe_tunnel["name"], x + column, pipe_y - 1, direction=SOUTH)
-    _warn_inserters(kit, stage, row.machines, belts, stage.machine_rate)
     return y_in, y_out, below + 2 * len(beneath)
 
 
@@ -626,7 +723,14 @@ def layout(root: Stage, kit: Kit, rate: float) -> tuple[list[dict[str, Any]], li
     modules = max(1, math.ceil(rate / _module_rate(root, kit) - 1e-9))
     _set_flows(root, rate / modules)
     stages = list(_walk(root))
-    counts = {id(s): max(1, math.ceil(s.crafts / s.machine_rate - 1e-9)) for s in stages}
+    rates = {id(s): _craft_rate(s, kit) for s in stages}
+    for stage in stages:
+        if rates[id(stage)] < stage.machine_rate * 0.999:
+            note = (f"{stage.item}: inserters limit each machine to "
+                    f"{rates[id(stage)] / stage.machine_rate:.0%} of its speed, so more are placed")
+            if note not in kit.warnings:
+                kit.warnings.append(note)
+    counts = {id(s): max(1, math.ceil(s.crafts / rates[id(s)] - 1e-9)) for s in stages}
     total = sum(counts.values()) * modules
     if total > MAX_MACHINES:
         raise Unsupported(f"{total} machines are needed; ask for a lower rate or a faster machine")
@@ -714,6 +818,7 @@ def layout(root: Stage, kit: Kit, rate: float) -> tuple[list[dict[str, Any]], li
                 "lanes": "one item per lane" if len(names) > 1 else "both lanes",
                 "per_minute": {n: round(sum(t[2][n] for t in trunk) * 60, 3) for n in names}})
 
+    pipelines: list[tuple[int, int, int]] = []   # column, first, last
     fluid_in: dict[str, list] = {}
     fluid_out: dict[str, list] = {}
     for row in rows:
@@ -724,14 +829,14 @@ def layout(root: Stage, kit: Kit, rate: float) -> tuple[list[dict[str, Any]], li
             fluid_out.setdefault(fluid, []).append((y, row.x(port)))
     for fluid, takers in sorted(fluid_in.items()):
         column = next_column(1)
-        vertical(column, -2, max(t[0] for t in takers), True)
+        pipelines.append((column, -2, max(t[0] for t in takers)))
         runs.extend((y, column + 1, end, True) for y, end, _ in takers)
         inputs.append({"items": [fluid], "kind": "pipe", "x": column, "y": -2,
                        "per_minute": {fluid: round(sum(t[2] for t in takers) * 60, 3)}})
     for fluid, makers in sorted(fluid_out.items()):
         column = next_column(1)
         first, last = min(m[0] for m in makers), max(m[0] for m in makers) + 2
-        vertical(column, first, last, True)
+        pipelines.append((column, first, last))
         runs.extend((y, end, column + 1, True) for y, end in makers)
         outputs.append({"item": fluid, "kind": "pipe", "x": column, "y": last})
     west = next_column(1)
@@ -741,10 +846,23 @@ def layout(root: Stage, kit: Kit, rate: float) -> tuple[list[dict[str, Any]], li
             for name in root.output_items:
                 outputs.append({"item": name, "kind": "belt", "x": west, "y": row.output_y})
 
+    # Pumps and their poles go in before the rows, which pass under them.
+    rows_used: dict[int, list[tuple[int, int]]] = {}       # row -> columns the runs need
+    for y, start, end, _ in runs:
+        rows_used.setdefault(y, []).append((min(start, end) - 1, max(start, end) + 1))
+    for column, first, last in pipelines:
+        pumps = _pump_rows(first, last, rows_used) if kit.pump else []
+        vertical(column, first, last, True, {y + i for y in pumps for i in (0, 1)})
+        for y in pumps:
+            canvas.add(kit.pump["name"], column, y, 1, 2, direction=SOUTH)
+            _power_pump(canvas, kit, wires, rows_used, column + 1, y)
+        if not kit.pump and last - first > 320:
+            kit.warnings.append("a pipeline is longer than 320 tiles and no pump is available")
+
     for y, start, end, pipe in runs:
         _run(canvas, kit, y, start, end, pipe)
-    if (fluid_in or fluid_out) and max(top, -west + max(row.x(0) for row in rows)) > 320:
-        kit.warnings.append("a pipeline is longer than 320 tiles; add pumps where the game shows it")
+    if (fluid_in or fluid_out) and -west + max(row.x(0) for row in rows) > 320:
+        kit.warnings.append("a pipeline is wider than 320 tiles; add pumps where the game shows it")
 
     summary = {
         "modules": modules,
@@ -754,24 +872,6 @@ def layout(root: Stage, kit: Kit, rate: float) -> tuple[list[dict[str, Any]], li
         "outputs": outputs,
     }
     return canvas.entities, wires, summary
-
-
-def _warn_inserters(kit: Kit, stage: Stage, machines: int, belts: list, machine_rate: float) -> None:
-    """Note any inserter that cannot move its share at the base stack size."""
-    crafts = min(machine_rate, stage.crafts / machines)
-    flows = [(kit.inserter if slot == 0 else kit.long_inserter,
-              sum((stage.made.get(n) or stage.raw.get(n) or 0) for n in group))
-             for slot, (_, group) in enumerate(belts)]
-    if stage.belt_output:
-        flows.append((kit.inserter, stage.output_load))
-    for inserter, amount in flows:
-        speed = inserter.get("inserter_rotation_speed")
-        needed = crafts * amount
-        if speed and needed > speed * 60 * 1.001:
-            text = (f"{stage.item}: {inserter['name']} moves about {speed * 60:.2f} items/s "
-                    f"before stack bonuses; {needed:.2f} items/s are needed")
-            if text not in kit.warnings:
-                kit.warnings.append(text)
 
 
 def _version_number(text: str) -> int:

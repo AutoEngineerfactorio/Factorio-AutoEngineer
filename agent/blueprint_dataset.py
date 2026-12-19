@@ -36,6 +36,7 @@ from blueprint_training import (
     items_in,
     training_catalog,
 )
+from blueprint_verify import layout_id, verify
 
 SETS = ("Vanilla", "Space Age", "Mods")
 RATES = (15.0, 30.0, 60.0, 120.0)
@@ -109,7 +110,7 @@ def generate_all(catalog: Mapping[str, Any], database: Path, *, sets: Sequence[s
                    if row.get("type") == "transport-belt")
     counts = {"built": 0, "refused": 0, "skipped": 0}
     database.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(database)
+    connection = sqlite3.connect(database, timeout=300)
     try:
         connection.execute(SCHEMA)
         done = set(connection.execute(
@@ -127,6 +128,8 @@ def generate_all(catalog: Mapping[str, Any], database: Path, *, sets: Sequence[s
                         if (chosen, item, float(rate), belt) in done:
                             counts["skipped"] += 1
                             continue
+                        if (counts["built"] + counts["refused"]) % 50 == 0:
+                            connection.commit()     # never hold the database for long
                         status, *rest = _row(build(parts, item, rate, belt))
                         counts[status] += 1
                         connection.execute(
@@ -147,11 +150,16 @@ def generate_all(catalog: Mapping[str, Any], database: Path, *, sets: Sequence[s
 
 def export(database: Path, target: Path, ratings: TrainingStore) -> int:
     """Write the newest run as JSON lines, adding your verdict where it applies."""
-    connection = sqlite3.connect(database)
+    connection = sqlite3.connect(database, timeout=300)
     connection.row_factory = sqlite3.Row
     target.parent.mkdir(parents=True, exist_ok=True)
     written = 0
     try:
+        tested = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='tests'").fetchone() is not None
+        tests = {row["layout"]: {key: row[key] for key in
+                                 ("verdict", "reason", "measured", "game_version")}
+                 for row in (connection.execute("SELECT * FROM tests") if tested else ())}
         rows = connection.execute(
             "SELECT a.* FROM attempts a JOIN current c USING (generator, catalog) "
             "ORDER BY item_set, item, per_minute, belt")
@@ -164,6 +172,10 @@ def export(database: Path, target: Path, ratings: TrainingStore) -> int:
                 # A verdict belongs to the exact layout you looked at, no other.
                 if record.get("blueprint") and rating.get("generated") == record["blueprint"]:
                     record["rating"] = {key: rating.get(key) for key in ("verdict", "reason", "notes")}
+                if record.get("blueprint") and tested:
+                    test = tests.get(layout_id(record["blueprint"]))
+                    if test:
+                        record["game_test"] = test
                 file.write(json.dumps(record) + "\n")
                 written += 1
         os.replace(file.name, target)
@@ -176,6 +188,8 @@ def _run_once(args: argparse.Namespace) -> None:
     folder = args.catalog or latest_export()
     database = args.home / "dataset.sqlite"
     counts = generate_all(load_catalog(folder), database, sets=args.sets, rates=args.rates)
+    if args.test:
+        verify(database)
     written = export(database, args.home / "dataset.jsonl", TrainingStore(args.home))
     print(f"built {counts['built']}, refused {counts['refused']}, already had {counts['skipped']}; "
           f"{written} rows in {args.home / 'dataset.jsonl'}", flush=True)
@@ -194,6 +208,8 @@ def watch_command(args: argparse.Namespace) -> list[str]:
                "--rates", *map(str, args.rates)]
     if args.catalog:
         command += ["--catalog", str(args.catalog)]
+    if args.test:
+        command.append("--test")
     return command
 
 
@@ -214,11 +230,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rates", nargs="*", type=float, default=list(RATES))
     parser.add_argument("--watch", action="store_true",
                         help="repeat when the game data or the generator changes")
+    parser.add_argument("--test", action="store_true",
+                        help="also test new layouts in the separate copy of Factorio")
     args = parser.parse_args(argv)
     if not args.watch:
         try:
             _run_once(args)
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
             print(f"Not run: {error}", file=sys.stderr)
             return 1
         return 0
