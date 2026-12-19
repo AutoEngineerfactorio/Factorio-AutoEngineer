@@ -11,7 +11,7 @@ Factorio AutoEngineer is an experimental, locally powered AI companion project f
 ## What works in our development prototype
 
 - Local Phi-4-mini model (Qwen remains configurable) served through `llama.cpp` with Vulkan on an AMD GPU
-- FactorioMCP connection to a Factorio **2.1.23** test server (the only supported game version)
+- FactorioMCP connection to a Factorio **2.1.25** test server (the only supported game version)
 - Live player position, inventory, resource scans, and recipe observations
 - AI-generated movement proposals checked by a Python controller
 - Supervised movement execution, followed by position verification

@@ -247,6 +247,32 @@ def parse_fluid_box(box):
     return parsed
 
 
+def parse_fluid_port(port):
+    """Return one observed pipe connection of a crafting machine."""
+    required = {"index", "production_type", "flow_direction", "positions"}
+    if not isinstance(port, dict) or not required <= set(port) <= required | {"filter", "direction"}:
+        raise ValueError("Invalid machine fluid port")
+    index, positions = port["index"], port["positions"]
+    if (type(index) is not int or not 1 <= index <= 32
+            or port["production_type"] not in FLUID_BOX_PRODUCTION_TYPES
+            or port["flow_direction"] not in ("input", "output", "input-output")
+            or not isinstance(positions, list) or not 1 <= len(positions) <= 4):
+        raise ValueError("Invalid machine fluid port")
+    for point in positions:
+        if (not isinstance(point, dict) or set(point) != {"x", "y"}
+                or any(type(v) not in (int, float) or not math.isfinite(v)
+                       or abs(v) > 64 for v in point.values())):
+            raise ValueError("Invalid machine fluid port position")
+    parsed = {key: port[key] for key in required}
+    if "direction" in port:
+        if port["direction"] not in (0, 4, 8, 12):
+            raise ValueError("Invalid machine fluid port direction")
+        parsed["direction"] = port["direction"]
+    if "filter" in port:
+        parsed["filter"] = bounded_name(port["filter"])
+    return parsed
+
+
 def parse_machine_size(value):
     """Return the observed tile footprint of one machine prototype.
 
@@ -384,7 +410,7 @@ def validate_machines(raw):
             "module_slots", "fluid_boxes", "allowed_effects",
             "allowed_module_categories", "quality_affects_module_slots",
             "crafting_speed_quality_multiplier",
-            "size", "directions", "placed_by",
+            "size", "directions", "placed_by", "energy_source", "fluid_ports",
         }
         if unknown:
             raise ValueError("Unsupported machine fields")
@@ -443,6 +469,15 @@ def validate_machines(raw):
             machine["fluid_boxes"] = [
                 parse_fluid_box(box) for box in boxes
             ]
+        if "energy_source" in entry:
+            if entry["energy_source"] != "electric":
+                raise ValueError("Unsupported machine energy source")
+            machine["energy_source"] = "electric"
+        if "fluid_ports" in entry:
+            ports = entry["fluid_ports"]
+            if not isinstance(ports, list) or len(ports) > 64:
+                raise ValueError("Invalid machine fluid ports")
+            machine["fluid_ports"] = [parse_fluid_port(port) for port in ports]
         if "size" in entry:
             machine["size"] = parse_machine_size(entry["size"])
         if "directions" in entry:
@@ -681,7 +716,7 @@ def plan_stochastic_recipe(capabilities, name, *, target_per_second,
     outputs: list[dict[str, Any]] = []
     for product in match["products"]:
         amount = product["amount"]
-        if type(amount) not in (int, float) or amount <= 0:
+        if type(amount) not in (int, float) or amount < 0:
             raise ValueError("Invalid product amount")
         yld = yield_of_part(product)
         factor = productivity_multiplier(productivity, product)
@@ -943,7 +978,7 @@ def validate_capabilities(raw, surface, tick):
         # Factorio 2.1 recipes may declare several categories and may produce a
         # stochastic amount. Both are bounded and observed, so they are accepted
         # explicitly; every other unknown field still fails closed.
-        optional_fields = {"unlock_technologies", "categories"}
+        optional_fields = {"unlock_technologies", "categories", "allow_productivity"}
         if not base_fields <= set(rec) <= (base_fields | optional_fields):
             raise ValueError("Unsupported/ambiguous recipe fields")
         name = bounded_name(rec.get("name"))
@@ -975,7 +1010,8 @@ def validate_capabilities(raw, surface, tick):
             # product prototypes. Each group is accepted only on its own
             # material type, with a bounded value, and every other unknown
             # field still fails closed.
-            fluid_fields = ("temperature", "minimum_temperature", "maximum_temperature")
+            fluid_fields = ("temperature", "minimum_temperature", "maximum_temperature",
+                            "fluidbox_index")
             item_fields = ("quality_min", "quality_max", "quality_change")
             product_fields = ("amount_min", "amount_max", "extra_count_fraction")
             productivity_fields = ("ignored_by_productivity", "always_fresh",
@@ -998,7 +1034,16 @@ def validate_capabilities(raw, surface, tick):
                 raise ValueError("Unsupported item/fluid attributes")
             part_type = data["type"]
             parsed_part = {"name": bounded_name(data.get("name")),
-                           "type": part_type, "amount": positive(data.get("amount"))}
+                           "type": part_type}
+            # Recycling products can be "0, plus a chance of one extra": the
+            # game reports amount 0 with a positive extra_count_fraction.
+            amount = data.get("amount")
+            fraction = data.get("extra_count_fraction")
+            if (is_product and type(amount) in (int, float) and amount == 0
+                    and type(fraction) in (int, float) and float(fraction or 0) > 0):
+                parsed_part["amount"] = 0.0
+            else:
+                parsed_part["amount"] = positive(amount)
             if "deterministic" in data:
                 if type(data["deterministic"]) is not bool:
                     raise ValueError("Invalid product determinism marker")

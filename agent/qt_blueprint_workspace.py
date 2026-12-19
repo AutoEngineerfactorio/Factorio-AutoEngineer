@@ -15,6 +15,7 @@ from blueprint_encoder import encode_document
 from blueprint_generation import GenerationError, generate_production_blueprint
 from blueprint_library import BLUEPRINTS_HOME, EXPORTS_HOME, BlueprintLibrary
 from qt_blueprint_studio import BlueprintStudio
+from qt_blueprint_training import TrainingPanel
 from qt_catalog import CatalogSnapshot
 
 qtw = import_module("PySide6.QtWidgets")
@@ -44,6 +45,7 @@ class BlueprintWorkspace(QWidget):
         self.catalog: CatalogSnapshot | None = None
         self.recipes: dict[str, Mapping[str, Any]] = {}
         self.machines: dict[str, Mapping[str, Any]] = {}
+        self.training_home = Path(library_home) / "training" if library_home else None
         self.active_uid: str | None = None
         self._tree_loading = False
         self._init_ui()
@@ -72,7 +74,14 @@ class BlueprintWorkspace(QWidget):
         panes = qtw.QSplitter(Qt.Horizontal)
         panes.setObjectName("blueprintWorkspaceSplitter")
         panes.setChildrenCollapsible(False)
-        root.addWidget(panes, 1)
+        self.sections = qtw.QTabWidget()
+        self.sections.setObjectName("blueprintSections")
+        self.sections.addTab(panes, "Workshop")
+        self.training = TrainingPanel(home=self.training_home)
+        # Machine icons come from the same game install as the studio preview.
+        self.training.assets_profile = lambda: getattr(self.studio, "factorio_profile", "")
+        self.sections.addTab(self.training, "Training")
+        root.addWidget(self.sections, 1)
         self.workspace_splitter = panes
 
         # Persistent library navigator.
@@ -500,6 +509,7 @@ class BlueprintWorkspace(QWidget):
     def set_observed_catalog(self, snapshot: CatalogSnapshot | None):
         """Use the same authoritative catalog currently shown in Recipes & Research."""
         self.catalog = snapshot
+        self.training.set_snapshot(snapshot)
         self.recipes = {}
         self.machines = {}
         self.recipe_choice.clear()

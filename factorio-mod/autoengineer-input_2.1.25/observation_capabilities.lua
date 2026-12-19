@@ -527,6 +527,8 @@ do
                     if part.maximum_temperature ~= nil then
                         row.maximum_temperature = part.maximum_temperature
                     end
+                    -- Which of the machine's fluid boxes takes this fluid.
+                    if part.fluidbox_index ~= nil then row.fluidbox_index = part.fluidbox_index end
                     -- Preserve the observed quality bounds and change.
                     if part.quality_min ~= nil then row.quality_min = part.quality_min end
                     if part.quality_max ~= nil then row.quality_max = part.quality_max end
@@ -534,6 +536,18 @@ do
                     result[#result+1] = row
                 end
                 if count ~= #source then return nil end
+                -- Fluids without a named box fill the machine's boxes in the
+                -- game's order, which the sort below would lose.
+                local fluids, named = {}, false
+                for _, row in ipairs(result) do
+                    if row.type == "fluid" then
+                        fluids[#fluids+1] = row
+                        named = named or row.fluidbox_index ~= nil
+                    end
+                end
+                if #fluids > 1 and not named then
+                    for index, row in ipairs(fluids) do row.fluidbox_index = index end
+                end
                 table.sort(result, function(a,b)
                     if a.name ~= b.name then return a.name < b.name end
                     if a.type ~= b.type then return a.type < b.type end
@@ -643,8 +657,13 @@ do
                         if part.type ~= "item" then simple = false end
                         if part.deterministic == false then simple = false end
                     end
+                    -- Whether productivity modules may be used on it.
+                    local ok_allowed, allow_productivity = pcall(function()
+                        return prototypes.recipe[name].allowed_effects.productivity == true
+                    end)
                     recipes[#recipes+1] = {
                         name=name,enabled=recipe.enabled,hidden=hidden,simple=simple,
+                        allow_productivity=ok_allowed and allow_productivity or nil,
                         category=category,categories=categories,
                         crafting_time=crafting_time,
                         ingredients=ingredients,products=products,
@@ -702,6 +721,14 @@ do
                         return object[key]
                     end)
                     if ok then return value end
+                    return nil
+                end
+                -- A fluid box filter is the fluid prototype itself.
+                local function fluid_name(filter)
+                    local name = filter and member(filter, "name")
+                    if type(name) == "string" and #name >= 1 and #name <= 128 then
+                        return name
+                    end
                     return nil
                 end
                 -- The item that places an entity is the authoritative
@@ -911,10 +938,10 @@ do
                                                     production_type=box_type,
                                                     flow_direction=flow,
                                                     positions=points}
-                                                local filter=member(box,"filter")
-                                                if type(filter)=="string" then
-                                                    port.filter=filter
-                                                end
+                                                port.filter=fluid_name(member(box,"filter"))
+                                                -- Which side the pipe leaves on.
+                                                local side=member(conn,"direction")
+                                                if type(side)=="number" then port.direction=side end
                                                 ports[#ports+1]=port
                                             end
                                         end
@@ -922,24 +949,6 @@ do
                                 end
                             end
                             if #ports>0 then row.fluid_ports=ports end
-                        end
-                        -- The orientation the machine is placed in. A
-                        -- prototype declares the directions it supports;
-                        -- the planner uses the default (north) orientation
-                        -- because a prototype has no placed direction.
-                        local directions = member(prototype, "direction")
-                        if type(directions) == "table" then
-                            local supported = {}
-                            for _, value in ipairs(directions) do
-                                if type(value) == "number"
-                                    and value == math.floor(value) then
-                                    supported[#supported+1] = value
-                                end
-                            end
-                            if #supported > 0 then
-                                table.sort(supported)
-                                row.directions = supported
-                            end
                         end
                         local fluidboxes = member(prototype, "fluidbox_prototypes")
                         if type(fluidboxes) == "table" then
@@ -956,10 +965,7 @@ do
                                 if type(production_type) == "string" then
                                     local entry = {
                                         production_type = production_type}
-                                    if type(filter) == "string"
-                                        and #filter >= 1 and #filter <= 128 then
-                                        entry.filter = filter
-                                    end
+                                    entry.filter = fluid_name(filter)
                                     if type(volume) == "number" then
                                         entry.volume = volume
                                     end
@@ -1014,7 +1020,7 @@ do
                 ["pipe"]=true, ["pipe-to-ground"]=true,
                 ["pump"]=true, ["electric-pole"]=true,
                 ["generator"]=true, ["burner-generator"]=true,
-                ["loader"]=true, ["loader-1x1"]=true,
+                ["loader"]=true, ["loader-1x1"]=true, ["beacon"]=true,
             }
             local ordered = {}
             for name, proto in pairs(entity_prototypes) do
@@ -1031,11 +1037,7 @@ do
                 local proto = entity_prototypes[name]
                 local row = {name=name, type=member(proto,"type")}
                 if row.type == "pipe-to-ground" then
-                    local underground_type = member(proto,"type_detail")
-                    if type(underground_type)=="string" then
-                        row.type_detail=underground_type
-                    end
-                    local max_distance = member(proto,"max_distance")
+                    local max_distance = member(proto,"max_underground_distance")
                     if type(max_distance)=="number" and max_distance>=0 then
                         row.max_distance=max_distance
                     end
@@ -1066,8 +1068,7 @@ do
                                                 production_type=box_type,
                                                 flow_direction=flow,
                                                 positions=points}
-                                            local filter=member(box,"filter")
-                                            if type(filter)=="string" then port.filter=filter end
+                                            port.filter=fluid_name(member(box,"filter"))
                                             ports[#ports+1]=port
                                         end
                                     end
@@ -1091,25 +1092,21 @@ do
                     row.belt_speed=belt_speed
                 end
                 if row.type == "underground-belt" then
-                    local underground_type = member(proto,"type_detail")
-                    if type(underground_type)=="string" then
-                        row.type_detail=underground_type
-                    end
-                    local max_distance = member(proto,"max_distance")
+                    local max_distance = member(proto,"max_underground_distance")
                     if type(max_distance)=="number" and max_distance>=0 then
                         row.max_distance=max_distance
                     end
                 end
                 local method = member(proto,"get_supply_area_distance")
                 if type(method)=="function" then
-                    local ok, distance=pcall(method, proto)
+                    local ok, distance=pcall(method)
                     if ok and type(distance)=="number" and distance>=0 then
                         row.supply_area_distance=distance
                     end
                 end
                 local reach_method = member(proto,"get_max_wire_distance")
                 if type(reach_method)=="function" then
-                    local ok, distance=pcall(reach_method, proto)
+                    local ok, distance=pcall(reach_method)
                     if ok and type(distance)=="number" and distance>0 then
                         row.max_wire_distance=distance
                     end
@@ -1121,7 +1118,7 @@ do
                 local production_method = member(proto,
                     "get_max_energy_production")
                 if type(production_method)=="function" then
-                    local ok, watts=pcall(production_method, proto)
+                    local ok, watts=pcall(production_method)
                     if ok and type(watts)=="number" and watts==watts
                         and watts>=0 and watts<math.huge then
                         row.max_energy_production_watts=watts
@@ -1129,6 +1126,14 @@ do
                     end
                 end
                 if row.type == "inserter" then
+                    -- Turns per tick decide how many items it can move.
+                    local turning = member(proto,"get_inserter_rotation_speed")
+                    if type(turning)=="function" then
+                        local ok, value = pcall(turning)
+                        if ok and type(value)=="number" and value>0 and value<=1 then
+                            row.inserter_rotation_speed=value
+                        end
+                    end
                     local adjustable=member(proto,"allow_custom_vectors")
                     if type(adjustable)=="boolean" then
                         row.allow_custom_vectors=adjustable
@@ -1150,7 +1155,39 @@ do
                         end
                     end
                 end
+                -- What a beacon passes on to the machines around it.
+                if row.type == "beacon" then
+                    row.distribution_effectivity = member(proto,"distribution_effectivity")
+                    row.module_slots = member(proto,"module_inventory_size")
+                    local shares = {}
+                    for index, share in ipairs(member(proto,"profile") or {}) do
+                        if index > 64 then break end
+                        shares[index] = share
+                    end
+                    if #shares > 0 then row.profile = shares end
+                    local passed = {}
+                    for effect, enabled in pairs(member(proto,"allowed_effects") or {}) do
+                        if enabled then passed[#passed+1] = effect end
+                    end
+                    table.sort(passed)
+                    row.allowed_effects = passed
+                end
                 infrastructure[#infrastructure+1]=row
+            end
+            local module_names = {}
+            for name, item in pairs(prototypes and prototypes.item or {}) do
+                if member(item,"type") == "module" then module_names[#module_names+1] = name end
+            end
+            table.sort(module_names)
+            for _, name in ipairs(module_names) do
+                if #infrastructure >= 4096 then break end
+                local item = prototypes.item[name]
+                local effects = {}
+                for effect, amount in pairs(member(item,"module_effects") or {}) do
+                    if type(amount) == "number" then effects[effect] = amount end
+                end
+                infrastructure[#infrastructure+1] = {name=name, type="module",
+                    category=member(item,"category"), tier=member(item,"tier"), effects=effects}
             end
             end
             end

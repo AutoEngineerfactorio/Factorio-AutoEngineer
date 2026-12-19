@@ -2,6 +2,7 @@ from pathlib import Path
 
 root = Path(SPECPATH).parent
 agent = root / 'agent'
+item_sets = [(str(agent / 'data' / 'blueprint_item_sets.json'), 'data')]
 shared_hidden = ['dashboard_observer', 'supervised_agent',
                  'mcp.client.stdio', 'psutil']
 
@@ -9,7 +10,7 @@ shared_hidden = ['dashboard_observer', 'supervised_agent',
 # legacy worker while its backend command dispatch is being migrated.
 gui = Analysis([str(agent / 'qt_desktop_entry.py')],
     pathex=[str(agent)], hiddenimports=shared_hidden,
-    binaries=[], datas=[], hookspath=[], hooksconfig={},
+    binaries=[], datas=item_sets, hookspath=[], hooksconfig={},
     runtime_hooks=[], excludes=['tkinter'])
 gui_pyz = PYZ(gui.pure)
 launcher = EXE(gui_pyz, gui.scripts, [], exclude_binaries=True,

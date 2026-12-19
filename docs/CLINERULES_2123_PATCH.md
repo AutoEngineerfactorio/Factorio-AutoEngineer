@@ -58,19 +58,19 @@ Replace the numbered list (lines 5–12):
 ```
 ## Before writing any Factorio Lua
 1. Determine the actual Factorio executable/test profile version and enabled mods; do not assume latest docs match the running game.
-2. Use the **exact offline 2.1.23 archive** at `.local/factorio-api-offline/2.1.23/files/`:
+2. Use the **exact offline 2.1.25 archive** at `.local/factorio-api-offline/2.1.25/files/`:
    - `runtime-api.json` (runtime/control stage) and `prototype-api.json` (data stage) for exact signatures.
    - `index.html` and the per-class HTML pages for readable documentation.
-   - Both JSON files declare `application_version` `2.1.23` and `api_version` `6`.
+   - Both JSON files declare `application_version` `2.1.25` and `api_version` `6`.
    - The archived `2.1.22` and `2.0.77` folders are historical comparison material only, never the active contract.
 3. Read the relevant official page for each method, prototype, field, and event. The latest URL is useful for discovery, **not authoritative for another installed version**.
 4. Consult `docs/FACTORIO_SCRIPTING_API_REFERENCE.md`, `docs/FACTORIO_MECHANICS_REFERENCE.md`, `docs/FACTORIO_QUIRKS_AND_EDGE_CASES.md`, and `docs/CONTINUOUS_MOD_BENCHMARKS.md` for AutoEngineer requirements.
 
 ## Exact-signature check before editing Lua
-Before modifying any Lua source, confirm the exact 2.1.23 signature of every API call the change touches:
-1. Grep `.local/factorio-api-offline/2.1.23/files/runtime-api.json` or `prototype-api.json` for the exact class, method, property or event name.
+Before modifying any Lua source, confirm the exact 2.1.25 signature of every API call the change touches:
+1. Grep `.local/factorio-api-offline/2.1.25/files/runtime-api.json` or `prototype-api.json` for the exact class, method, property or event name.
 2. Read its `parameters`, `type` and `description` before writing the call.
-3. If the name is absent from the 2.1.23 JSON, treat it as **unverified**: report the missing documentation instead of guessing. Never substitute a 2.1.22, 2.0.77 or `/latest/` signature.
+3. If the name is absent from the 2.1.25 JSON, treat it as **unverified**: report the missing documentation instead of guessing. Never substitute a 2.1.22, 2.0.77 or `/latest/` signature.
 4. Cite the archive file and the exact API name in the change report.
 ```
 
@@ -96,13 +96,13 @@ If running Factorio 2.0.77, **replace /2.1.22/ with /2.0.77/** in these official
 
 ```
 ## Official primary reference map
-Pinned to the supported target 2.1.23:
-- Runtime Lua API (control stage): https://lua-api.factorio.com/2.1.23/index-runtime.html
-- Prototypes (data stage): https://lua-api.factorio.com/2.1.23/index-prototype.html
-- Mod lifecycle: https://lua-api.factorio.com/2.1.23/auxiliary/data-lifecycle.html
-- Storage/save/load: https://lua-api.factorio.com/2.1.23/auxiliary/storage.html
-- Structure and dependencies: https://lua-api.factorio.com/2.1.23/auxiliary/mod-structure.html
-- Auxiliary topics, migrations and JSON schema: https://lua-api.factorio.com/2.1.23/index-auxiliary.html
+Pinned to the supported target 2.1.25:
+- Runtime Lua API (control stage): https://lua-api.factorio.com/2.1.25/index-runtime.html
+- Prototypes (data stage): https://lua-api.factorio.com/2.1.25/index-prototype.html
+- Mod lifecycle: https://lua-api.factorio.com/2.1.25/auxiliary/data-lifecycle.html
+- Storage/save/load: https://lua-api.factorio.com/2.1.25/auxiliary/storage.html
+- Structure and dependencies: https://lua-api.factorio.com/2.1.25/auxiliary/mod-structure.html
+- Auxiliary topics, migrations and JSON schema: https://lua-api.factorio.com/2.1.25/index-auxiliary.html
 - Version list: https://lua-api.factorio.com/
 - Tutorials: https://wiki.factorio.com/Tutorial:Modding_tutorial
 - General Lua 5.2 language manual (syntax only; Factorio APIs differ): https://www.lua.org/manual/5.2/
@@ -123,7 +123,7 @@ Line 7 — **Before**
 **After**
 
 ```
-- Read the local reference at `.local/factorio-api-offline/2.1.23/files/`: `runtime-api.json`, `prototype-api.json`, and version-specific HTML. The archived 2.1.22 and 2.0.77 folders are historical comparison material only.
+- Read the local reference at `.local/factorio-api-offline/2.1.25/files/`: `runtime-api.json`, `prototype-api.json`, and version-specific HTML. The archived 2.1.22 and 2.0.77 folders are historical comparison material only.
 ```
 
 Line 8 — **Before**
@@ -135,7 +135,7 @@ Line 8 — **Before**
 **After**
 
 ```
-- Treat `control.lua` (runtime), `data.lua` (prototype registration), and `settings.lua` (settings stage) as distinct lifecycles. Never guess globals, method signatures, or events. Confirm the exact 2.1.23 signature of every API call before editing Lua; a name absent from the 2.1.23 JSON is unverified and must be reported, not guessed.
+- Treat `control.lua` (runtime), `data.lua` (prototype registration), and `settings.lua` (settings stage) as distinct lifecycles. Never guess globals, method signatures, or events. Confirm the exact 2.1.25 signature of every API call before editing Lua; a name absent from the 2.1.25 JSON is unverified and must be reported, not guessed.
 ```
 
 Lines 17–20 — **Before**
@@ -150,11 +150,12 @@ Lines 17–20 — **Before**
 **After**
 
 ```
-- 2.1.23 (supported): `.local/launcher-profiles/2.1.23/data/saves/autoengineer-test.zip`
+- 2.1.25 (supported): `.local/launcher-profiles/2.1.25/data/saves/autoengineer-test.zip`
+- 2.1.23 (archived): `.local/launcher-profiles/2.1.23/data/saves/autoengineer-test.zip`
 - 2.0.77 (archived): `.local/launcher-profiles/2.0.77/data/saves/autoengineer-test.zip`
 - 2.1.22 (archived): `.local/launcher-profiles/2.1.22/data/saves/autoengineer-test.zip`
 - Use the corresponding launcher JSON at `.local/launcher-profiles/<version>/launcher.local.json` and isolated executable. Do not create an additional persistent test save or use normal Steam/main saves.
-- A mod targeting 2.1.23 must not be loaded as if it were compatible with 2.0. Test only a verified version-compatible build against an archived version, and treat that result as historical rather than current acceptance.
+- A mod targeting 2.1.25 must not be loaded as if it were compatible with 2.0. Test only a verified version-compatible build against an archived version, and treat that result as historical rather than current acceptance.
 ```
 
 ---
@@ -170,7 +171,7 @@ Line 5 — **Before**
 **After**
 
 ```
-- Offline API references are under `.local/factorio-api-offline/2.1.23/files/` (the supported reference); the archived `2.0.77/files/` and `2.1.22/files/` folders are historical comparison material only. See `docs/OFFLINE_FACTORIO_API.md`. Factorio 2.1.23 is the only supported development and testing version.
+- Offline API references are under `.local/factorio-api-offline/2.1.25/files/` (the supported reference); the archived `2.0.77/files/` and `2.1.22/files/` folders are historical comparison material only. See `docs/OFFLINE_FACTORIO_API.md`. Factorio 2.1.25 is the only supported development and testing version.
 ```
 
 ---
@@ -187,8 +188,8 @@ Lines 21–22 — **Before**
 **After**
 
 ```
-- API docs: `.local/factorio-api-offline/2.1.23/files/` (supported); `2.0.77/files/` and `2.1.22/files/` are archived
-- Launcher profiles: `.local/launcher-profiles/<version>/launcher.local.json`; keep **exactly the existing persistent test saves** (2.1.23 supported, 2.0.77 and 2.1.22 archived) and create no new one
+- API docs: `.local/factorio-api-offline/2.1.25/files/` (supported); `2.0.77/files/` and `2.1.22/files/` are archived
+- Launcher profiles: `.local/launcher-profiles/<version>/launcher.local.json`; keep **exactly the existing persistent test saves** (2.1.25 supported; 2.0.77, 2.1.22 and 2.1.23 archived) and create no new one
 ```
 
 ---
@@ -204,7 +205,7 @@ Line 12 — **Before**
 **After**
 
 ```
-- Pin installed executable and enabled mod set before using API definitions. Fail closed on missing/renamed runtime fields, removed events, type/nullable changes, version-gated quality/platform/planet functionality and 2.0 vs 2.1 divergence. The supported target is 2.1.23; treat any 2.0/2.1.22 API name as historical and unverified for the current build.
+- Pin installed executable and enabled mod set before using API definitions. Fail closed on missing/renamed runtime fields, removed events, type/nullable changes, version-gated quality/platform/planet functionality and 2.0 vs 2.1 divergence. The supported target is 2.1.25; treat any 2.0/2.1.22 API name as historical and unverified for the current build.
 ```
 
 Line 23 — **Before**
@@ -216,7 +217,7 @@ Line 23 — **Before**
 **After**
 
 ```
-- Preserve exactly the existing persistent test saves: the 2.1.23 save is supported, and the 2.0.77 and 2.1.22 saves are archived rollback material. Use the version-specific launcher profile, isolated mod directory, and correct executable; no Steam/main-save writes and no new persistent save.
+- Preserve exactly the existing persistent test saves: the 2.1.25 save is supported, and the 2.0.77 and 2.1.22 saves are archived rollback material. Use the version-specific launcher profile, isolated mod directory, and correct executable; no Steam/main-save writes and no new persistent save.
 ```
 
 ---
@@ -232,7 +233,7 @@ Line 6 — **Before**
 **After**
 
 ```
-1. Read the matching version-pinned local Factorio API docs and relevant project notes before searching the web. Favor official `lua-api.factorio.com`, `wiki.factorio.com`, `factorio.com`, and primary source repositories for API facts. Pin Factorio **2.1.23** for current implementation; the local archive is `.local/factorio-api-offline/2.1.23/files/`, and **2.1.22** and **2.0.77** are historical comparison material only. Do not apply obsolete APIs from another version.
+1. Read the matching version-pinned local Factorio API docs and relevant project notes before searching the web. Favor official `lua-api.factorio.com`, `wiki.factorio.com`, `factorio.com`, and primary source repositories for API facts. Pin Factorio **2.1.25** for current implementation; the local archive is `.local/factorio-api-offline/2.1.25/files/`, and **2.1.22** and **2.0.77** are historical comparison material only. Do not apply obsolete APIs from another version.
 ```
 
 Line 15 — **Before**
@@ -244,7 +245,7 @@ Line 15 — **Before**
 **After**
 
 ```
-- `site:lua-api.factorio.com/2.1.23 LuaFlowStatistics get_flow_count surface force`
+- `site:lua-api.factorio.com/2.1.25 LuaFlowStatistics get_flow_count surface force`
 ```
 
 ---

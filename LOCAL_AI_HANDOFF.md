@@ -1,5 +1,5 @@
 # AutoEngineer local coding assistant handoff
-**Current Factorio target, October 20 2026:** **Factorio 2.1.23 is the only supported development and testing version.** Use .local/launcher-profiles/2.1.23/launcher.local.json and factorio-mod/autoengineer-input_2.1.23. The portable directory retains Factorio_2.1.22 in its name, but the executable is verified 2.1.23. Use .local/live-pillow-2.1.23 for new tests. The archived 2.1.22 and 2.0.77 installations, profiles and evidence are preserved unchanged for rollback/history only and carry no further development or testing work; do not migrate or overwrite them. The 2.1.23 Lua mod-load test passed; roadmap R05/Phase 1A live acceptance is still pending. Future game-version upgrades require a deliberate compatibility review rather than automatic assumptions.
+**Current Factorio target, December 18 2026:** **Factorio 2.1.25 is the only supported development and testing version.** Use .local/launcher-profiles/2.1.25/launcher.local.json and factorio-mod/autoengineer-input_2.1.25. See docs/FACTORIO_2_1_25_UPDATE.md. The sections below are dated history and may name older versions.
 
 Work only in this sanitized foundation copy. Read docs/PLANNING_REQUIREMENTS.md and ROADMAP.md first. Documents describe requirements; they do not authorize uploading, publishing, changing licenses, or operating the game.
 
