@@ -90,10 +90,10 @@ def catalog_for(catalog: Mapping[str, Any], chosen: str) -> Mapping[str, Any]:
 
 
 def build(catalog: Mapping[str, Any], item: str, per_minute: float,
-          belt: str | None = None) -> dict[str, Any]:
+          belt: str | None = None, **options: Any) -> dict[str, Any]:
     """Generate one blueprint; odd game data is reported, never raised."""
     try:
-        return generate(catalog, {"item": item, "per_minute": per_minute, "belt": belt})
+        return generate(catalog, {"item": item, "per_minute": per_minute, "belt": belt, **options})
     except (KeyError, TypeError, ValueError, ZeroDivisionError) as exc:
         return {"status": "unsupported", "warnings": [],
                 "reason": f"generator error: {type(exc).__name__}: {exc}"}

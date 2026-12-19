@@ -14,7 +14,7 @@ except ImportError:
     raise unittest.SkipTest("Install tests/requirements-lua.txt to run the offline game tests")
 
 from blueprint_codec import decode_payload
-from blueprint_rows import _port_columns, generate
+from blueprint_rows import _port_columns, generate, max_rate
 
 MOD = offline.ROOT / "factorio-mod/autoengineer-input_2.1.25"
 STEP = {0: (0, -1), 4: (1, 0), 8: (0, 1), 12: (-1, 0)}
@@ -376,6 +376,36 @@ class VanillaBlueprints(unittest.TestCase):
         result = generate(self.catalog, {"item": "water", "per_minute": 60})
         if result["status"] == "ok":
             self.assertNotIn("water-barrel", [stage["recipe"] for stage in result.get("stages") or []])
+
+    def test_a_megabase_rate_becomes_copies_of_one_block(self):
+        result = generate(self.catalog, {"item": "electronic-circuit", "per_minute": 100000})
+        self.assertEqual(result["status"], "ok", result.get("reason"))
+        self.assertGreater(result["copies"], 1)
+        self.assertLessEqual(len(result["document"]["blueprint"]["entities"]), 20000)
+        self.assertIn(f"place this one {result['copies']} times", result["warnings"][0])
+
+    def test_the_largest_rate_fits_one_blueprint(self):
+        request = {"item": "electronic-circuit"}
+        top = max_rate(self.catalog, request) or 0
+        self.assertGreater(top, 120)
+        self.assertEqual(generate(self.catalog, {**request, "per_minute": top})["copies"], 1)
+
+    def test_modules_and_beacons_mean_fewer_machines(self):
+        request = {"item": "electronic-circuit", "per_minute": 600}
+        plain = generate(self.catalog, request)
+        boosted = generate(self.catalog, {**request, "modules": True, "beacons": True})
+        self.assertEqual(boosted["status"], "ok", boosted.get("reason"))
+
+        def count(result):
+            return sum(stage["count"] for stage in result.get("stages") or [])
+
+        self.assertLess(count(boosted), count(plain))
+        checker = Checker(self, self.game, self.catalog, boosted)
+        beacons = [e for e in checker.entities if e["name"] == "beacon"]
+        self.assertTrue(beacons)
+        self.assertTrue(all(e.get("items") for e in beacons + checker.machines))
+        checker.check()
+        checker.check_power(beacons)
 
     def test_unbuildable_requests_say_why(self):
         for request in ({"item": "no-such-item", "per_minute": 1},

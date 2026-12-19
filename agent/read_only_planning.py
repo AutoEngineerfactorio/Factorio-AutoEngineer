@@ -978,7 +978,7 @@ def validate_capabilities(raw, surface, tick):
         # Factorio 2.1 recipes may declare several categories and may produce a
         # stochastic amount. Both are bounded and observed, so they are accepted
         # explicitly; every other unknown field still fails closed.
-        optional_fields = {"unlock_technologies", "categories"}
+        optional_fields = {"unlock_technologies", "categories", "allow_productivity"}
         if not base_fields <= set(rec) <= (base_fields | optional_fields):
             raise ValueError("Unsupported/ambiguous recipe fields")
         name = bounded_name(rec.get("name"))

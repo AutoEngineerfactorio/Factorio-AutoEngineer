@@ -54,7 +54,9 @@ def job_for(record: Mapping[str, Any]) -> dict[str, Any]:
     xs = [entity["position"]["x"] for entity in entities]
     ys = [entity["position"]["y"] for entity in entities]
     return {"id": layout_id(result["blueprint"]), "item": record["item"],
-            "per_minute": record["per_minute"], "blueprint": result["blueprint"],
+            # A megabase rate is several copies of one block; one is tested.
+            "per_minute": record["per_minute"] / result.get("copies", 1),
+            "blueprint": result["blueprint"],
             "expected": len(entities), "low_x": min(xs), "low_y": min(ys),
             "width": int(max(xs) - min(xs)) + 8, "height": int(max(ys) - min(ys)) + 8,
             "recipes": sorted({stage["recipe"] for stage in result.get("stages") or ()}),
@@ -156,8 +158,9 @@ def pending(database: Path, items: Sequence[str] | None = None,
         for row in rows:
             if items and row["item"] not in items:
                 continue
-            job = job_for(row)
-            if job["id"] not in tested:
+            # Reading a layout is slow; skip tested ones before doing it.
+            if layout_id(json.loads(row["result"])["blueprint"]) not in tested:
+                job = job_for(row)
                 jobs.setdefault(job["id"], job)       # identical layouts are tested once
             if limit and len(jobs) >= limit:
                 break

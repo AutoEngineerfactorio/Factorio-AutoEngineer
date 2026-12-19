@@ -112,8 +112,15 @@ local function setup(job)
     local entities, poles, machines = {}, {}, {}
     for _, ghost in ipairs(ghosts) do
         if ghost.valid then
-            local _, entity = ghost.revive{raise_revive=false}
+            local wanted = ghost.item_requests          -- the modules it asks for
+            local _, entity, proxy = ghost.revive{raise_revive=false}
             if entity then
+                if proxy and proxy.valid then proxy.destroy() end
+                for _, request in ipairs(wanted) do
+                    local slots = entity.get_module_inventory()
+                    local put = slots and slots.insert{name=request.name, count=request.count} or 0
+                    if put < request.count then record.result.error = "a module would not go in" end
+                end
                 entities[#entities + 1] = entity
                 if entity.type == "electric-pole" then poles[#poles + 1] = entity end
                 if entity.type == "assembling-machine" or entity.type == "furnace"
@@ -199,6 +206,7 @@ local function setup(job)
         end
     end
     if measured == 0 then error("no output to measure") end
+    record.done = record.result.error ~= nil
     return record
 end
 

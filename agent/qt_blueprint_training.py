@@ -21,6 +21,7 @@ from blueprint_training import (
     training_catalog,
 )
 from local_ai_health import healthy_local_ai
+from qt_dataset_controls import DatasetControls
 from qt_factorio_icons import icon_pixmap
 
 qtw = import_module("PySide6.QtWidgets")
@@ -119,6 +120,7 @@ class TrainingPanel(qtw.QWidget):
     """Go through a set of items, rate each layout and keep the answers."""
 
     answered = qtc.Signal(object)        # the local AI's answer, from its thread
+    checked = qtc.Signal(int, str, object)   # one item checked off the window's thread
 
     def __init__(self, parent=None, *, home: Path | None = None):
         super().__init__(parent)
@@ -138,7 +140,10 @@ class TrainingPanel(qtw.QWidget):
             self.store_error = f"Ratings are read-only until this is fixed: {exc}"
         self.timer = qtc.QTimer(self)
         self.timer.setInterval(20)
-        self.timer.timeout.connect(self.check_next)
+        self.timer.timeout.connect(self.check_later)
+        self.checked.connect(self.apply_checked)
+        self.checking = False
+        self.generation = 0                  # changes when earlier checks go stale
         self.asker: Callable[..., dict] = ask
         self.answered.connect(self.apply_answer)
         self._init_ui()
@@ -147,6 +152,8 @@ class TrainingPanel(qtw.QWidget):
     # --- layout ------------------------------------------------------------
     def _init_ui(self):
         root = qtw.QVBoxLayout(self)
+        self.dataset = DatasetControls(self)
+        root.addWidget(self.dataset)
         asking = qtw.QHBoxLayout()
         self.prompt = qtw.QLineEdit()
         self.prompt.setPlaceholderText("Ask the AI, for example: 90 iron gear wheels per minute")
@@ -341,6 +348,7 @@ class TrainingPanel(qtw.QWidget):
     def rebuild(self) -> None:
         """Forget generated layouts after the catalog, rate or belt changed."""
         self.results.clear()
+        self.generation += 1
         self.outdated = bool(self.catalog) and _outdated(self.catalog or {})
         self.refresh()
         if self.isVisible():
@@ -424,6 +432,33 @@ class TrainingPanel(qtw.QWidget):
                 self.refresh()
             return
         self.result_for(item)
+        self._mark_checked(item)
+
+    def check_later(self) -> None:
+        """Check the next item on another thread, so the window never freezes."""
+        if self.checking or self.dataset.running():
+            return                           # training is checking everything anyway
+        item = next((i for i in self.items if i not in self.results), None)
+        if item is None or not self.catalog:
+            self.check_next()                # nothing left: finish up
+            return
+        self.checking = True
+        catalog, chosen = self.catalog, self.set_choice.currentText()
+        rate, belt = self.rate_box.value(), self.belt_choice.currentData()
+        generation, checked = self.generation, self.checked
+
+        def work() -> None:
+            checked.emit(generation, item, build(catalog_for(catalog, chosen), item, rate, belt))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def apply_checked(self, generation: int, item: str, result: Any) -> None:
+        self.checking = False
+        if generation == self.generation:
+            self.results.setdefault(item, result)
+            self._mark_checked(item)
+
+    def _mark_checked(self, item: str) -> None:
         for index in range(self.list.count()):
             if self.list.item(index).data(Qt.UserRole) == item:
                 self.list.item(index).setText(self._row_text(item))

@@ -657,8 +657,13 @@ do
                         if part.type ~= "item" then simple = false end
                         if part.deterministic == false then simple = false end
                     end
+                    -- Whether productivity modules may be used on it.
+                    local ok_allowed, allow_productivity = pcall(function()
+                        return prototypes.recipe[name].allowed_effects.productivity == true
+                    end)
                     recipes[#recipes+1] = {
                         name=name,enabled=recipe.enabled,hidden=hidden,simple=simple,
+                        allow_productivity=ok_allowed and allow_productivity or nil,
                         category=category,categories=categories,
                         crafting_time=crafting_time,
                         ingredients=ingredients,products=products,
@@ -1015,7 +1020,7 @@ do
                 ["pipe"]=true, ["pipe-to-ground"]=true,
                 ["pump"]=true, ["electric-pole"]=true,
                 ["generator"]=true, ["burner-generator"]=true,
-                ["loader"]=true, ["loader-1x1"]=true,
+                ["loader"]=true, ["loader-1x1"]=true, ["beacon"]=true,
             }
             local ordered = {}
             for name, proto in pairs(entity_prototypes) do
@@ -1150,7 +1155,39 @@ do
                         end
                     end
                 end
+                -- What a beacon passes on to the machines around it.
+                if row.type == "beacon" then
+                    row.distribution_effectivity = member(proto,"distribution_effectivity")
+                    row.module_slots = member(proto,"module_inventory_size")
+                    local shares = {}
+                    for index, share in ipairs(member(proto,"profile") or {}) do
+                        if index > 64 then break end
+                        shares[index] = share
+                    end
+                    if #shares > 0 then row.profile = shares end
+                    local passed = {}
+                    for effect, enabled in pairs(member(proto,"allowed_effects") or {}) do
+                        if enabled then passed[#passed+1] = effect end
+                    end
+                    table.sort(passed)
+                    row.allowed_effects = passed
+                end
                 infrastructure[#infrastructure+1]=row
+            end
+            local module_names = {}
+            for name, item in pairs(prototypes and prototypes.item or {}) do
+                if member(item,"type") == "module" then module_names[#module_names+1] = name end
+            end
+            table.sort(module_names)
+            for _, name in ipairs(module_names) do
+                if #infrastructure >= 4096 then break end
+                local item = prototypes.item[name]
+                local effects = {}
+                for effect, amount in pairs(member(item,"module_effects") or {}) do
+                    if type(amount) == "number" then effects[effect] = amount end
+                end
+                infrastructure[#infrastructure+1] = {name=name, type="module",
+                    category=member(item,"category"), tier=member(item,"tier"), effects=effects}
             end
             end
             end

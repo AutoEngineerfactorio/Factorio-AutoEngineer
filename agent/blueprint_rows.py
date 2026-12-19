@@ -31,7 +31,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -50,6 +50,11 @@ PUMP_EVERY = 250
 # A real inserter picking from a belt falls a little short of its turning speed.
 INSERTER_SHARE = 0.85
 MAX_ENTITIES = 20000               # the blueprint codec's own limit
+MAX_COPIES = 1000
+BEACONS_EACH = 2           # beacons touching each machine when beacons are asked for
+MACHINE_MODULES, BEACON_MODULES = 4, 1      # the game's inventory numbers
+# Fluid per second taken as "full" for a layout that only pipes limit.
+PIPE_CEILING = 1200.0
 
 TOOL = {
     "name": "generate_blueprint",
@@ -97,6 +102,7 @@ class Kit:
     pipe: Mapping[str, Any]
     pipe_tunnel: Mapping[str, Any]
     pump: Mapping[str, Any] = field(default_factory=dict)    # empty when unavailable
+    beacon: Mapping[str, Any] = field(default_factory=dict)  # empty when unavailable
     warnings: list[str] = field(default_factory=list)
 
     @property
@@ -111,6 +117,14 @@ def _reach(row: Mapping[str, Any]) -> int | None:
         return None
     reach = round(-pickup["y"])
     return reach if reach in (1, 2) and round(drop["y"]) == reach else None
+
+
+class TooBig(Unsupported):
+    """The layout would pass a size limit; ``excess`` says by what factor."""
+
+    def __init__(self, reason: str, excess: float) -> None:
+        super().__init__(reason)
+        self.excess = excess
 
 
 def choose_kit(infrastructure: list[Mapping[str, Any]], belt_name: str | None = None) -> Kit:
@@ -157,7 +171,9 @@ def choose_kit(infrastructure: list[Mapping[str, Any]], belt_name: str | None = 
     pump = min((row for row in of("pump") if _size(row) == (1, 2)),
                key=lambda row: row["name"], default=None)
     return Kit(belt, underground, splitter or {}, inserter, fastest(2) or {}, pole, pipe or {},
-               tunnel or {}, pump or {})
+               tunnel or {}, pump or {},
+               min((row for row in of("beacon") if _size(row) == (3, 3)),
+                   key=lambda row: row["name"], default={}))
 
 
 @dataclass
@@ -171,6 +187,7 @@ class Fit:
     bottom: list[int]                        # inserter columns below
     pole: int
     cell: int                                # tiles from one machine to the next
+    offset: int = 0                          # free columns before the first machine
 
 
 @dataclass
@@ -189,11 +206,14 @@ class Stage:
     crafts: float = 0.0            # per second, per unit of final output
     output_items: list[str] = field(default_factory=list)   # items on the output belt
     output_load: float = 0.0       # items per craft on the output belt
+    speed: float = 1.0             # multiplier from modules and beacons
+    modules: tuple[str, ...] = ()  # in each machine
+    beacon: tuple[str, ...] = ()   # modules in each beacon; empty without beacons
 
     @property
     def machine_rate(self) -> float:
         """Crafts per second of one machine."""
-        return float(self.machine["crafting_speed"]) / float(self.recipe["crafting_time"])
+        return float(self.machine["crafting_speed"]) * self.speed / float(self.recipe["crafting_time"])
 
     @property
     def belt_output(self) -> bool:
@@ -290,6 +310,11 @@ class Planner:
 
     def __init__(self, catalog: Mapping[str, Any], request: Mapping[str, Any], kit: Kit):
         self.kit = kit
+        self.request = request
+        self.modules = [row for row in catalog.get("infrastructure") or () if row.get("type") == "module"]
+        if (request.get("modules") or request.get("beacons")) and not self.modules:
+            raise Unsupported("this export has no module data; restart Factorio, load your save, "
+                              "and try again")
         self.external = set(request.get("external") or ())
         self.wanted_recipes = dict(request.get("recipes") or {})
         self.wanted_machines = dict(request.get("machines") or {})
@@ -431,15 +456,76 @@ class Planner:
                     except Unsupported as reason:
                         reasons.append(f"{machine['name']}: {reason}")
                         continue
-                    return Stage(item, recipe, machine, children, raw, made,
-                                 float(product["amount"]), solid_output, fit,
-                                 output_items=output_items, output_load=output_load)
+                    stage = Stage(item, recipe, machine, children, raw, made,
+                                  float(product["amount"]), solid_output, fit,
+                                  output_items=output_items, output_load=output_load)
+                    _boost(stage, self.kit, self.modules, self.request)
+                    return stage
             if not made:
                 raise Unsupported(f"recipe {recipe['name']!r} fits no machine ({reasons[0]})")
             # Too much for one row: give up building the deepest input first.
             child = children.pop()
             raw[child.item] = made.pop(child.item)
             self.notes.append(f"supply {child.item} yourself: {recipe['name']} has no room for its belt")
+
+
+def _best_module(modules: list[Mapping[str, Any]], effect: str, *users: Mapping[str, Any]
+                 ) -> Mapping[str, Any] | None:
+    """Return the highest module giving ``effect`` that every user accepts."""
+    fitting = []
+    for module in modules:
+        effects = module.get("effects") or {}
+        if (effects.get(effect) or 0) <= 0:
+            continue
+        for user in users:
+            allowed = user.get("allowed_effects")
+            categories = user.get("allowed_module_categories")
+            # Only what the module improves has to be allowed; drawbacks always apply.
+            if allowed is not None and effect not in allowed:
+                break
+            if categories is not None and module.get("category") not in categories:
+                break
+        else:
+            fitting.append(module)
+    return max(fitting, key=lambda m: ((m.get("effects") or {})[effect], m["name"]), default=None)
+
+
+def _boost(stage: Stage, kit: Kit, modules: list[Mapping[str, Any]],
+           request: Mapping[str, Any]) -> None:
+    """Fit productivity (else speed) modules, and speed beacons, to one stage."""
+    recipe, machine = stage.recipe, stage.machine
+    slots = int(machine.get("module_slots") or 0)
+    speed = productivity = 0.0
+    if request.get("modules") and slots:
+        best = (recipe.get("allow_productivity")
+                and _best_module(modules, "productivity", machine)) or None
+        best = best or _best_module(modules, "speed", machine)
+        if best:
+            stage.modules = (best["name"],) * slots
+            speed += slots * (best["effects"].get("speed") or 0)
+            productivity = slots * (best["effects"].get("productivity") or 0)
+    beacon = kit.beacon
+    if request.get("beacons") and beacon and (_size(machine) or (1, 1))[1] >= 3:
+        best = _best_module(modules, "speed", machine, beacon)
+        if best:
+            count = int(beacon.get("module_slots") or 0)
+            shares = beacon.get("profile") or [1.0]
+            share = shares[min(BEACONS_EACH, len(shares)) - 1]
+            speed += (BEACONS_EACH * share * float(beacon.get("distribution_effectivity") or 1)
+                      * count * best["effects"]["speed"])
+            stage.beacon = (best["name"],) * count
+            width = (_size(beacon) or (3, 3))[0]
+            stage.fit = replace(stage.fit, cell=stage.fit.cell + width, offset=width)
+    stage.speed = max(0.2, 1.0 + speed)
+    stage.output_per_craft *= 1 + productivity
+    stage.output_load *= 1 + productivity
+
+
+def _module_items(names: tuple[str, ...], inventory: int) -> list[dict[str, Any]]:
+    """Describe the modules a blueprint entity asks for, one per slot."""
+    return [{"id": {"name": name}, "items": {"in_inventory": [
+        {"inventory": inventory, "stack": slot} for slot, other in enumerate(names) if other == name]}}
+        for name in sorted(set(names))]
 
 
 def _walk(stage: Stage):
@@ -544,7 +630,8 @@ class Row:
 
     def x(self, column: int) -> int:
         """Return the column of the last machine cell."""
-        return (self.machines - 1) * self.stage.fit.cell + column
+        fit = self.stage.fit
+        return fit.offset + (self.machines - 1) * fit.cell + column
 
 
 def _pump_rows(first: int, last: int, rows_used: Mapping[int, Any]) -> list[int]:
@@ -657,9 +744,12 @@ def _place_row(canvas: Canvas, kit: Kit, row: Row, top: int) -> tuple[int, int, 
 
     longest = kit.pipe_tunnel["max_distance"] if kit.pipe_tunnel else 0
     for index in range(row.machines):
-        x = index * fit.cell
+        x = fit.offset + index * fit.cell
+        extra: dict[str, Any] = {"recipe": stage.recipe["name"]}
+        if stage.modules:
+            extra["items"] = _module_items(stage.modules, MACHINE_MODULES)
         canvas.add(stage.machine["name"], x, y_machine, width, height,
-                   direction=fit.facing, recipe=stage.recipe["name"])
+                   direction=fit.facing, **extra)
         for slot, (_, _, _, column) in enumerate(row.belts):
             inserter = kit.inserter if slot == 0 else kit.long_inserter
             canvas.add(inserter["name"], x + column, y_in if slot < 2 else y_out,
@@ -676,6 +766,12 @@ def _place_row(canvas: Canvas, kit: Kit, row: Row, top: int) -> tuple[int, int, 
                 raise Unsupported("an underground pipe cannot reach the machine from here")
             canvas.add(kit.pipe_tunnel["name"], x + column, y_out, direction=NORTH)
             canvas.add(kit.pipe_tunnel["name"], x + column, pipe_y - 1, direction=SOUTH)
+    if stage.beacon:
+        # One beacon on each side of every machine, shared with the neighbour.
+        wide, tall = _size(kit.beacon) or (3, 3)
+        for index in range(row.machines + 1):
+            canvas.add(kit.beacon["name"], index * fit.cell, y_machine + (height - tall) // 2,
+                       wide, tall, items=_module_items(stage.beacon, BEACON_MODULES))
     return y_in, y_out, below + 2 * len(beneath)
 
 
@@ -699,7 +795,7 @@ def _place_power(canvas: Canvas, kit: Kit, rows: list[tuple[Row, int, int]]) -> 
         link = previous_row
         if link:
             # Relay poles in the free strip just west of the machines.
-            while math.hypot(fit.pole - link[1], y_in - link[2]) > reach:
+            while math.hypot(fit.offset + fit.pole - link[1], y_in - link[2]) > reach:
                 options = [y for y in range(link[2] + 1, y_in + 1)
                            if (-2, y) not in canvas.taken and math.hypot(-2 - link[1], y - link[2]) <= reach]
                 if not options:
@@ -707,7 +803,7 @@ def _place_power(canvas: Canvas, kit: Kit, rows: list[tuple[Row, int, int]]) -> 
                 link = pole(-2, max(options), link)
         previous = None
         for index in range(row.machines):
-            x = index * fit.cell + fit.pole
+            x = fit.offset + index * fit.cell + fit.pole
             previous = pole(x, y_in, previous or link)
             if index == 0:
                 previous_row = previous
@@ -715,6 +811,22 @@ def _place_power(canvas: Canvas, kit: Kit, rows: list[tuple[Row, int, int]]) -> 
                 lower = pole(x, y_out, previous)
                 if index == 0:
                     previous_row = lower
+        if row.stage.beacon and previous:
+            # Any beacon beyond the machine poles' reach gets its own.
+            wide = (_size(kit.beacon) or (3, 3))[0]
+            columns = [fit.offset + n * fit.cell + fit.pole for n in range(row.machines)]
+            for index in range(row.machines + 1):
+                left = index * fit.cell
+                if any(x - supply <= left + wide - 1 and x + supply >= left for x in columns):
+                    continue
+                spot = left + wide - 1
+                near = min(columns, key=lambda x: abs(x - spot))
+                link = next((e["entity_number"] for e in canvas.entities
+                             if e["name"] == kit.pole["name"]
+                             and e["position"] == {"x": near + 0.5, "y": y_in + 0.5}), None)
+                if link is None or abs(near - spot) > reach:
+                    raise Unsupported(f"{kit.pole['name']} cannot reach a beacon")
+                pole(spot, y_in, (link, near, y_in))
     return wires
 
 
@@ -733,7 +845,8 @@ def layout(root: Stage, kit: Kit, rate: float) -> tuple[list[dict[str, Any]], li
     counts = {id(s): max(1, math.ceil(s.crafts / rates[id(s)] - 1e-9)) for s in stages}
     total = sum(counts.values()) * modules
     if total > MAX_MACHINES:
-        raise Unsupported(f"{total} machines are needed; ask for a lower rate or a faster machine")
+        raise TooBig(f"{total} machines are needed; ask for a lower rate or a faster machine",
+                     total / MAX_MACHINES)
 
     canvas = Canvas()
     placed: list[tuple[Row, int, int]] = []
@@ -879,8 +992,42 @@ def _version_number(text: str) -> int:
     return parts[0] << 48 | parts[1] << 32 | parts[2] << 16
 
 
+def max_rate(catalog: Mapping[str, Any], request: Mapping[str, Any]) -> float | None:
+    """Return the largest rate per minute one blueprint makes with its belts full."""
+    try:
+        kit = choose_kit(list(catalog.get("infrastructure") or ()), request.get("belt"))
+        root = Planner(catalog, request, kit).stage(request["item"])
+        rate = min(_module_rate(root, kit), PIPE_CEILING) * 60
+    except Unsupported:
+        return None
+    for _ in range(8):
+        rate = math.floor(rate * 100) / 100
+        result = generate(catalog, {**request, "per_minute": rate})
+        if result["status"] != "ok":
+            return None
+        if result["copies"] == 1:
+            return rate
+        rate = rate / result["copies"] * 0.97
+    return None
+
+
 def generate(catalog: Mapping[str, Any], request: Mapping[str, Any]) -> dict[str, Any]:
-    """Return ``{"status": "ok", "blueprint": ...}`` or why it cannot be built."""
+    """Return ``{"status": "ok", "blueprint": ...}`` or why it cannot be built.
+
+    A rate too large for one blueprint, as in a megabase, is met by ``copies``
+    of one block: place the blueprint that many times.
+    """
+    copies = 1
+    while True:
+        result = _generate(catalog, request, copies)
+        excess = result.pop("excess", None)
+        if not excess or copies >= MAX_COPIES:
+            return result
+        copies = min(MAX_COPIES, max(copies + 1, math.ceil(copies * excess)))
+
+
+def _generate(catalog: Mapping[str, Any], request: Mapping[str, Any],
+              copies: int) -> dict[str, Any]:
     item, per_minute = request.get("item"), request.get("per_minute")
     if not isinstance(item, str) or not item:
         return {"status": "unsupported", "reason": "name the item to produce"}
@@ -892,22 +1039,29 @@ def generate(catalog: Mapping[str, Any], request: Mapping[str, Any]) -> dict[str
         kit = choose_kit(list(catalog.get("infrastructure") or ()), request.get("belt"))
         planner = Planner(catalog, request, kit)
         root = planner.stage(item)
-        entities, wires, summary = layout(root, kit, per_minute / 60.0)
+        entities, wires, summary = layout(root, kit, per_minute / copies / 60.0)
         if len(entities) > MAX_ENTITIES:
-            raise Unsupported(f"{len(entities)} entities are needed; ask for a lower rate")
+            raise TooBig(f"{len(entities)} entities are needed; ask for a lower rate",
+                         len(entities) / MAX_ENTITIES)
         document = {"blueprint": {
-            "item": "blueprint", "label": f"{item} {per_minute:g}/min",
+            "item": "blueprint",
+            "label": f"{item} {per_minute / copies:g}/min" + (f", place {copies}" if copies > 1 else ""),
             "version": _version_number(catalog.get("game_version") or "2.0.0"),
             "icons": [{"signal": {"name": item} if root.solid_output
                        else {"type": "fluid", "name": item}, "index": 1}],
             "entities": entities, "wires": wires,
         }}
-        return {"status": "ok", "item": item, "per_minute": per_minute,
+        warnings = planner.notes + kit.warnings
+        if copies > 1:
+            warnings.insert(0, f"too large for one blueprint: place this one {copies} times; "
+                               f"each makes {per_minute / copies:g}/min")
+        return {"status": "ok", "item": item, "per_minute": per_minute, "copies": copies,
                 "blueprint": encode_document(document), "document": document, **summary,
-                "warnings": planner.notes + kit.warnings,
+                "warnings": warnings,
                 "not_verified": "Generated from observed data; not yet built and measured in a game."}
     except Unsupported as reason:
         return {"status": "unsupported", "reason": str(reason),
+                **({"excess": reason.excess} if isinstance(reason, TooBig) else {}),
                 "warnings": planner.notes if planner else []}
 
 

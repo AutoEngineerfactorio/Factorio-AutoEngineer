@@ -134,6 +134,11 @@ local function entity_prototype(prototype)
         values.get_supply_area_distance = quality_method(function() return prototype.supply_area_distance end)
         values.get_max_wire_distance = quality_method(function() return prototype.maximum_wire_distance or 0 end)
     end
+    if prototype.type == "beacon" then
+        values.get_supply_area_distance = quality_method(function() return prototype.supply_area_distance end)
+        values.distribution_effectivity = prototype.distribution_effectivity
+        values.profile = prototype.profile
+    end
     if prototype.type == "generator" or prototype.type == "burner-generator" then
         values.get_max_energy_production = quality_method(function()
             return (energy(prototype.max_power_output) or 900000) / 60
@@ -159,11 +164,18 @@ function build_game(raw, mod_versions)
                 name = name, type = kind,
                 place_result = prototype.place_result
                     and prototypes.entity[prototype.place_result] or nil,
+                category = prototype.category, tier = prototype.tier,
+                module_effects = kind == "module" and prototype.effect or nil,
             })
         end
     end
     local recipes = {}
+    prototypes.recipe = {}
     for name, recipe in pairs(raw.recipe) do
+        prototypes.recipe[name] = object("LuaRecipePrototype", {
+            name = name,
+            allowed_effects = {productivity = recipe.allow_productivity == true},
+        })
         recipes[name] = object("LuaRecipe", {
             name = name,
             enabled = recipe.enabled ~= false,

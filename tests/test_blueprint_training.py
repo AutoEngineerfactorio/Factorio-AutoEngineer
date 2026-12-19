@@ -5,6 +5,7 @@ import io
 import json
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -177,6 +178,18 @@ class PanelTests(unittest.TestCase):
             self.panel.check_next()
         self.assertGreaterEqual(len(self.panel.results), 5)
         self.assertIn("Checked", self.panel.progress.text())
+
+    def test_checking_items_does_not_block_the_window(self):
+        self.panel.rebuild()
+        assert QApplication is not None
+        before = len(self.panel.results)
+        self.panel.check_later()
+        self.assertTrue(self.panel.checking)         # the call returned at once
+        end = time.monotonic() + 30
+        while self.panel.checking and time.monotonic() < end:
+            QApplication.processEvents()
+            time.sleep(0.01)
+        self.assertEqual(len(self.panel.results), before + 1)
 
 
 if __name__ == "__main__":

@@ -22,12 +22,13 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from blueprint_document import decode
-from blueprint_rows import load_catalog
+from blueprint_rows import load_catalog, max_rate
 from blueprint_training import (
     TRAINING_HOME,
     TrainingStore,
@@ -39,13 +40,13 @@ from blueprint_training import (
 from blueprint_verify import layout_id, verify
 
 SETS = ("Vanilla", "Space Age", "Mods")
-RATES = (15.0, 30.0, 60.0, 120.0)
+RATES = (1.0, 5.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1200.0, 2700.0)
 #: The code that decides what a layout looks like.  A change here means every
 #: attempt has to be made again.
 GENERATOR_FILES = ("blueprint_rows.py", "blueprint_training.py", "blueprint_encoder.py",
                    "blueprint_dataset.py")
 #: What is kept of a finished attempt in the exported dataset.
-KEPT = ("blueprint", "stages", "inputs", "outputs", "modules", "warnings", "not_verified")
+KEPT = ("blueprint", "copies", "stages", "inputs", "outputs", "modules", "warnings", "not_verified")
 SCHEMA = """CREATE TABLE IF NOT EXISTS attempts (
     generator TEXT, catalog TEXT, item_set TEXT, item TEXT, per_minute REAL, belt TEXT,
     status TEXT, reason TEXT, entities INTEGER, width INTEGER, height INTEGER,
@@ -98,14 +99,42 @@ def _row(result: Mapping[str, Any]) -> tuple:
             sum(stage["count"] for stage in result.get("stages") or ()), json.dumps(kept))
 
 
+# What a build process works from, set once by _start_builder.
+_SHARED: dict[str, Any] = {}
+# Processes that build layouts: half the processor threads, at most eight.
+BUILDERS = max(1, min(8, (os.cpu_count() or 2) // 2))
+
+
+def _start_builder(catalog: Mapping[str, Any], rates: Sequence[float], maximum: bool) -> None:
+    _SHARED.update(catalog=catalog, rates=list(rates), maximum=maximum, parts={})
+
+
+def _attempt(task: tuple) -> tuple:
+    """Build one item's missing rates on one belt; runs in a build process."""
+    chosen, label, options, item, belt, have, known, top = task
+    parts = _SHARED["parts"].get(chosen)
+    if parts is None:
+        parts = _SHARED["parts"][chosen] = catalog_for(_SHARED["catalog"], chosen)
+    if _SHARED["maximum"] and not known:
+        top, known = max_rate(parts, {"item": item, "belt": belt, **options}), True
+    wanted = list(_SHARED["rates"])
+    if _SHARED["maximum"] and top and top not in wanted:
+        wanted.append(top)                    # one block with its belts full
+    rows = [(rate, *_row(build(parts, item, rate, belt, **options)))
+            for rate in wanted if rate not in have]
+    return label, item, belt, known, top, rows, len(wanted) - len(rows)
+
+
 def generate_all(catalog: Mapping[str, Any], database: Path, *, sets: Sequence[str] = SETS,
                  rates: Iterable[float] = RATES, items: Sequence[str] | None = None,
-                 generator: str | None = None) -> dict[str, int]:
+                 generator: str | None = None, maximum: bool = False,
+                 modules: bool = False, workers: int = 1) -> dict[str, int]:
     """Attempt every missing layout and return how many were added."""
     check_catalog(catalog)
     catalog = training_catalog(catalog)
     fingerprint = _hash(json.dumps(catalog, sort_keys=True).encode())
     generator = generator or generator_id()
+    rates = [float(rate) for rate in rates]
     belts = sorted(row["name"] for row in catalog.get("infrastructure") or ()
                    if row.get("type") == "transport-belt")
     counts = {"built": 0, "refused": 0, "skipped": 0}
@@ -113,31 +142,68 @@ def generate_all(catalog: Mapping[str, Any], database: Path, *, sets: Sequence[s
     connection = sqlite3.connect(database, timeout=300)
     try:
         connection.execute(SCHEMA)
-        done = set(connection.execute(
-            "SELECT item_set, item, per_minute, belt FROM attempts WHERE generator=? AND catalog=?",
-            (generator, fingerprint)))
-        for chosen in sets:
+        # The largest rate takes a build of its own to find, so it is kept.
+        connection.execute("CREATE TABLE IF NOT EXISTS tops (generator TEXT, catalog TEXT, "
+                           "item_set TEXT, item TEXT, belt TEXT, rate REAL, "
+                           "PRIMARY KEY (generator, catalog, item_set, item, belt))")
+        done: dict[tuple, set[float]] = {}
+        for label, item, rate, belt in connection.execute(
+                "SELECT item_set, item, per_minute, belt FROM attempts "
+                "WHERE generator=? AND catalog=?", (generator, fingerprint)):
+            done.setdefault((label, item, belt), set()).add(rate)
+        tops = {(label, item, belt): rate for label, item, belt, rate in connection.execute(
+            "SELECT item_set, item, belt, rate FROM tops WHERE generator=? AND catalog=?",
+            (generator, fingerprint))}
+        # With modules, every set is also built with modules and beacons.
+        plans = [(chosen, chosen, {}) for chosen in sets]
+        if modules:
+            plans += [(chosen, f"{chosen} (modules)", {"modules": True, "beacons": True})
+                      for chosen in sets]
+        tasks = []
+        for chosen, label, options in plans:
             parts = catalog_for(catalog, chosen)
             usable = [belt for belt in belts
                       if any(row.get("name") == belt for row in parts.get("infrastructure") or ())]
             for item in items_in(catalog, chosen):
                 if items is not None and item not in items:
                     continue
-                for rate in rates:
-                    for belt in usable:
-                        if (chosen, item, float(rate), belt) in done:
-                            counts["skipped"] += 1
-                            continue
-                        if (counts["built"] + counts["refused"]) % 50 == 0:
-                            connection.commit()     # never hold the database for long
-                        status, *rest = _row(build(parts, item, rate, belt))
-                        counts[status] += 1
-                        connection.execute(
-                            "INSERT INTO attempts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                            (generator, fingerprint, chosen, item, float(rate), belt, status, *rest,
-                             catalog.get("game_version"),
-                             datetime.now(timezone.utc).isoformat(timespec="seconds")))
-                connection.commit()                 # an interrupted run keeps its work
+                for belt in usable:
+                    key = (label, item, belt)
+                    have, known, top = done.get(key, set()), key in tops, tops.get(key)
+                    wanted = set(rates) | ({top} if top else set())
+                    if (known or not maximum) and wanted <= have:
+                        counts["skipped"] += len(wanted)
+                    else:
+                        tasks.append((chosen, label, options, item, belt, have, known, top))
+        print(f"{len(tasks)} item and belt choices to build, {counts['skipped']} layouts "
+              "already there", flush=True)
+        pool = None
+        if workers > 1 and len(tasks) > 1:
+            pool = ProcessPoolExecutor(min(workers, len(tasks)), initializer=_start_builder,
+                                       initargs=(catalog, rates, maximum))
+            results = pool.map(_attempt, tasks)
+        else:
+            _start_builder(catalog, rates, maximum)
+            results = map(_attempt, tasks)
+        try:
+            for number, (label, item, belt, known, top, rows, skipped) in enumerate(results, 1):
+                counts["skipped"] += skipped
+                for rate, status, *rest in rows:
+                    counts[status] += 1
+                    connection.execute(
+                        "INSERT INTO attempts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (generator, fingerprint, label, item, rate, belt, status, *rest,
+                         catalog.get("game_version"),
+                         datetime.now(timezone.utc).isoformat(timespec="seconds")))
+                if known:
+                    connection.execute("INSERT OR REPLACE INTO tops VALUES (?,?,?,?,?,?)",
+                                       (generator, fingerprint, label, item, belt, top))
+                connection.commit()           # an interrupted run keeps its work
+                if number % max(1, len(tasks) // 20) == 0:
+                    print(f"building: {number} of {len(tasks)}", flush=True)
+        finally:
+            if pool:
+                pool.shutdown(cancel_futures=True)
         # Remember which data the newest run used, for the export.
         connection.execute("CREATE TABLE IF NOT EXISTS current (generator TEXT, catalog TEXT)")
         connection.execute("DELETE FROM current")
@@ -187,7 +253,9 @@ def export(database: Path, target: Path, ratings: TrainingStore) -> int:
 def _run_once(args: argparse.Namespace) -> None:
     folder = args.catalog or latest_export()
     database = args.home / "dataset.sqlite"
-    counts = generate_all(load_catalog(folder), database, sets=args.sets, rates=args.rates)
+    counts = generate_all(load_catalog(folder), database, sets=args.sets, rates=args.rates,
+                          maximum=not args.no_max, modules=args.modules,
+                          workers=BUILDERS)
     if args.test:
         verify(database)
     written = export(database, args.home / "dataset.jsonl", TrainingStore(args.home))
@@ -210,6 +278,10 @@ def watch_command(args: argparse.Namespace) -> list[str]:
         command += ["--catalog", str(args.catalog)]
     if args.test:
         command.append("--test")
+    if args.no_max:
+        command.append("--no-max")
+    if args.modules:
+        command.append("--modules")
     return command
 
 
@@ -222,17 +294,44 @@ def watch_step(args: argparse.Namespace, seen: tuple | None, launch) -> tuple:
     return state
 
 
+def lock_home(home: Path):
+    """Hold the folder for one watcher; None when another already has it."""
+    home.mkdir(parents=True, exist_ok=True)
+    handle = (home / "watch.lock").open("a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        return None
+    return handle
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build the blueprint database and dataset.")
     parser.add_argument("--catalog", type=Path, help="one export folder; default: the newest")
     parser.add_argument("--home", type=Path, default=TRAINING_HOME)
     parser.add_argument("--sets", nargs="*", default=list(SETS), choices=SETS)
     parser.add_argument("--rates", nargs="*", type=float, default=list(RATES))
+    parser.add_argument("--no-max", action="store_true",
+                        help="skip each item's largest one-blueprint rate")
+    parser.add_argument("--modules", action="store_true",
+                        help="also build every layout with modules and beacons")
     parser.add_argument("--watch", action="store_true",
                         help="repeat when the game data or the generator changes")
     parser.add_argument("--test", action="store_true",
                         help="also test new layouts in the separate copy of Factorio")
     args = parser.parse_args(argv)
+    held = lock_home(args.home) if args.watch else None
+    if args.watch and held is None:
+        print("Training is already running in another window or in the app; "
+              "stop that one first.", flush=True)
+        return 1
     if not args.watch:
         try:
             _run_once(args)
