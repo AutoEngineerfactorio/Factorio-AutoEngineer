@@ -146,7 +146,7 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(self.panel.list.count(), 1)
 
     def test_an_item_that_cannot_be_built_says_why_and_cannot_be_accepted(self):
-        self.panel.select("uranium-235")
+        self.panel.select("uranium-ore")
         self.assertIn("Cannot be built", self.panel.info.text())
         self.assertFalse(self.panel.verdict_buttons[0].isEnabled())
         self.assertTrue(self.panel.verdict_buttons[2].isEnabled())

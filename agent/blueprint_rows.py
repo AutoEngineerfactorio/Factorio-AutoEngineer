@@ -14,8 +14,14 @@ than searched for:
 * fluid rows run above and below the machines and rise into their ports.
 
 Anything this layout cannot express is reported; it is never guessed.  Items
-that cannot be made here (no recipe of their own, several products, no usable
-machine) become inputs you supply from the top.  Fluids are always supplied.
+that cannot be made here (no recipe of their own, no usable machine) become
+inputs you supply from the top.  Fluids are always supplied.
+
+A machine has one output buffer, so a recipe with several item products sends
+them all down the same belt.  The wanted item and the others leave together,
+and the others are reported.  A row that feeds another machine would have to
+deliver that whole mix, and one belt cannot be split into two item streams,
+so such a recipe is only built for the item the request names.
 
 ``generate(catalog, request)`` takes and returns plain JSON data, so a local
 model can call it as a tool.  See :data:`TOOL`.
@@ -173,11 +179,18 @@ class Stage:
     solid_output: bool
     fit: Fit
     crafts: float = 0.0            # per second, per unit of final output
+    output_items: list[str] = field(default_factory=list)   # items on the output belt
+    output_load: float = 0.0       # items per craft on the output belt
 
     @property
     def machine_rate(self) -> float:
         """Crafts per second of one machine."""
         return float(self.machine["crafting_speed"]) / float(self.recipe["crafting_time"])
+
+    @property
+    def belt_output(self) -> bool:
+        """True when items leave this stage on a belt."""
+        return bool(self.output_items)
 
 
 def _port_columns(machine: Mapping[str, Any], parts: list, kind: str,
@@ -221,7 +234,7 @@ def _port_columns(machine: Mapping[str, Any], parts: list, kind: str,
 
 
 def fit_machine(machine: Mapping[str, Any], fluids_in: list, fluids_out: list, belts: int,
-                solid_output: bool, kit: Kit) -> Fit:
+                belt_output: bool, kit: Kit) -> Fit:
     """Arrange one machine cell, or raise when this machine cannot hold it."""
     width, height = _size(machine) or (1, 1)
     if belts > (3 if kit.long_inserter and width >= 2 and height >= 2 else 1):
@@ -238,7 +251,7 @@ def fit_machine(machine: Mapping[str, Any], fluids_in: list, fluids_out: list, b
         taken_top = {column for _, column, side in ins + outs if side == NORTH}
         taken_bottom = {column for _, column, side in ins + outs if side == SOUTH}
         top = [c for c in range(width) if c not in taken_top][:min(belts, 2)]
-        need = int(solid_output) + int(belts == 3)
+        need = int(belt_output) + int(belts == 3)
         bottom = [c for c in range(width) if c not in taken_bottom][:need]
         if len(top) < min(belts, 2) or len(bottom) < need:
             continue
@@ -283,6 +296,11 @@ class Planner:
             raise Unsupported(f"no placeable electric machine crafts {recipe['name']!r}")
         return sorted(electric, key=lambda m: (-m["crafting_speed"], m["name"]))
 
+    @staticmethod
+    def _consumes(recipe: Mapping[str, Any], item: str) -> bool:
+        """True for a loop recipe: it needs some of ``item`` to make ``item``."""
+        return any(part.get("name") == item for part in recipe.get("ingredients") or ())
+
     def _recipe(self, item: str, target: bool) -> Mapping[str, Any] | None:
         chosen = self.wanted_recipes.get(item)
         if chosen:
@@ -290,7 +308,8 @@ class Planner:
                 raise Unsupported(f"unknown recipe {chosen!r}")
             return self.recipes[chosen]
         named = self.recipes.get(item)
-        if named and named.get("enabled") and not named.get("hidden"):
+        if (named and named.get("enabled") and not named.get("hidden")
+                and not self._consumes(named, item)):
             return named
         if not target:
             # Without a recipe of its own an item counts as a raw material:
@@ -301,7 +320,12 @@ class Planner:
             if row.get("enabled") and not row.get("hidden")
             and "recycling" not in (row.get("categories") or [row.get("category")])
             and any(p["name"] == item for p in row.get("products") or ()))
+        loops = [name for name in others if self._consumes(self.recipes[name], item)]
+        others = [name for name in others if name not in loops]
         if not others:
+            if loops:
+                raise Unsupported(f"recipe {loops[0]!r} uses {item!r} to make it; "
+                                  "such a loop is not built yet")
             raise Unsupported(f"no enabled recipe makes {item!r}")
         if len(others) > 1:
             self.notes.append(f"{item}: used recipe {others[0]!r}; alternatives are {others[1:]}")
@@ -312,17 +336,40 @@ class Planner:
         recipe = self._recipe(item, not ancestors)
         if recipe is None:
             raise Unsupported(f"{item!r} has no recipe of its own")
+        if self._consumes(recipe, item):
+            # Counting everything it puts out would overstate the rate.
+            raise Unsupported(f"recipe {recipe['name']!r} uses {item!r} to make it; "
+                              "such a loop is not built yet")
         products = recipe.get("products") or []
         wanted = [part for part in products if part.get("name") == item]
-        others = [part for part in products if part.get("name") != item]
-        if len(wanted) != 1 or any(part.get("type") != "fluid" for part in others):
-            raise Unsupported(f"recipe {recipe['name']!r} has several item products")
+        if len(wanted) != 1:
+            raise Unsupported(f"recipe {recipe['name']!r} does not make {item!r} exactly once")
         product = wanted[0]
         if product.get("deterministic") is False or not product.get("amount"):
             raise Unsupported(f"recipe {recipe['name']!r} has a chance-based yield")
         solid_output = product.get("type") == "item"
         if ancestors and not solid_output:
             raise Unsupported(f"{item!r} is a fluid")
+        # A machine has one output buffer, so every item product leaves it on
+        # the same belt: the wanted item and the others travel together.
+        item_products = [part for part in products if part.get("type") == "item"]
+        others = [part for part in item_products if part["name"] != item]
+        if others and ancestors:
+            # This row would feed another machine, which would then receive the
+            # whole mix.  One belt cannot be split into two item streams.
+            raise Unsupported(f"recipe {recipe['name']!r} also makes "
+                              + ", ".join(sorted(part["name"] for part in others)))
+        if others:
+            self.notes.append(f"{item}: recipe {recipe['name']!r} also makes "
+                              + ", ".join(sorted(part["name"] for part in others))
+                              + ("; they leave on the same belt" if solid_output
+                                 else "; they leave on a belt of their own"))
+        output_items: list[str] = []
+        output_load = 0.0
+        for part in item_products:
+            output_load += float(part.get("amount") or 0)
+            if part["name"] not in output_items:
+                output_items.append(part["name"])
         able = self._machines_for(recipe)
         self.stages += 1
         if self.stages > MAX_STAGES:
@@ -357,12 +404,14 @@ class Planner:
                 # Prefer a belt per item; share lanes only when that does not fit.
                 for count in sorted({len(made) + len(raw), shared}, reverse=True):
                     try:
-                        fit = fit_machine(machine, fluids_in, fluids_out, count, solid_output, self.kit)
+                        fit = fit_machine(machine, fluids_in, fluids_out, count,
+                                          bool(item_products), self.kit)
                     except Unsupported as reason:
                         reasons.append(f"{machine['name']}: {reason}")
                         continue
                     return Stage(item, recipe, machine, children, raw, made,
-                                 float(product["amount"]), solid_output, fit)
+                                 float(product["amount"]), solid_output, fit,
+                                 output_items=output_items, output_load=output_load)
             if not made:
                 raise Unsupported(f"recipe {recipe['name']!r} fits no machine ({reasons[0]})")
             # Too much for one row: give up building the deepest input first.
@@ -387,7 +436,7 @@ def _set_flows(stage: Stage, output_per_second: float) -> None:
 def _raw_belts(stage: Stage) -> list[list[str]]:
     """Group supplied items onto belts, two lanes each when crowded."""
     names = sorted(stage.raw)
-    available = len(stage.fit.top) + max(0, len(stage.fit.bottom) - int(stage.solid_output))
+    available = len(stage.fit.top) + max(0, len(stage.fit.bottom) - int(stage.belt_output))
     if len(names) + len(stage.made) <= available:
         return [[name] for name in names]
     return [names[i:i + 2] for i in range(0, len(names), 2)]
@@ -399,8 +448,8 @@ def _module_rate(root: Stage, kit: Kit) -> float:
     limits = []
     for stage in _walk(root):
         # An inserter fills only the far lane of the output belt.
-        if stage.solid_output:
-            limits.append(kit.belt_rate / 2 / (stage.crafts * stage.output_per_craft))
+        if stage.belt_output:
+            limits.append(kit.belt_rate / 2 / (stage.crafts * stage.output_load))
         for group in _raw_belts(stage):
             capacity = kit.belt_rate / len(group)
             limits.extend(capacity / (stage.crafts * stage.raw[name]) for name in group)
@@ -493,7 +542,7 @@ def _place_row(canvas: Canvas, kit: Kit, row: Row, top: int) -> tuple[int, int, 
     y_in = top + 2 * len(pipe_rows) + upper      # upper inserter row
     y_machine = y_in + 1
     y_out = y_machine + height                   # lower inserter row
-    if stage.solid_output:
+    if stage.belt_output:
         row.output_y, row.out_column = y_out + 1, fit.bottom[0]
     # near above, far above, far below
     places = [(y_in - 1, fit.top[0] if upper else 0),
@@ -501,7 +550,7 @@ def _place_row(canvas: Canvas, kit: Kit, row: Row, top: int) -> tuple[int, int, 
               (y_out + 2, fit.bottom[-1] if len(belts) > 2 else 0)]
     for slot, (key, names) in enumerate(belts):
         row.belts.append((key, names, places[slot][0], places[slot][1]))
-    below = y_out + (3 if len(belts) > 2 else 2 if stage.solid_output else 1)
+    below = y_out + (3 if len(belts) > 2 else 2 if stage.belt_output else 1)
     upper_pipes = [(port, pipe_rows[i]) for i, port in enumerate(above)]
     lower_pipes = [(port, below + 2 * i + 1) for i, port in enumerate(beneath)]
     for port, pipe_y in upper_pipes + lower_pipes:
@@ -517,7 +566,7 @@ def _place_row(canvas: Canvas, kit: Kit, row: Row, top: int) -> tuple[int, int, 
             inserter = kit.inserter if slot == 0 else kit.long_inserter
             canvas.add(inserter["name"], x + column, y_in if slot < 2 else y_out,
                        direction=SOUTH if slot == 2 else NORTH)
-        if stage.solid_output:
+        if stage.belt_output:
             canvas.add(kit.inserter["name"], x + row.out_column, y_out)
         for (_, column, _), pipe_y in upper_pipes:
             if y_in - (pipe_y + 1) > longest:
@@ -687,9 +736,10 @@ def layout(root: Stage, kit: Kit, rate: float) -> tuple[list[dict[str, Any]], li
         outputs.append({"item": fluid, "kind": "pipe", "x": column, "y": last})
     west = next_column(1)
     for row in rows:
-        if row.stage is root and root.solid_output:
+        if row.stage is root and root.belt_output:
             runs.append((row.output_y, row.x(row.out_column), west, False))
-            outputs.append({"item": root.item, "kind": "belt", "x": west, "y": row.output_y})
+            for name in root.output_items:
+                outputs.append({"item": name, "kind": "belt", "x": west, "y": row.output_y})
 
     for y, start, end, pipe in runs:
         _run(canvas, kit, y, start, end, pipe)
@@ -712,8 +762,8 @@ def _warn_inserters(kit: Kit, stage: Stage, machines: int, belts: list, machine_
     flows = [(kit.inserter if slot == 0 else kit.long_inserter,
               sum((stage.made.get(n) or stage.raw.get(n) or 0) for n in group))
              for slot, (_, group) in enumerate(belts)]
-    if stage.solid_output:
-        flows.append((kit.inserter, stage.output_per_craft))
+    if stage.belt_output:
+        flows.append((kit.inserter, stage.output_load))
     for inserter, amount in flows:
         speed = inserter.get("inserter_rotation_speed")
         needed = crafts * amount

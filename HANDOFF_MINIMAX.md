@@ -28,7 +28,7 @@ Private, gitignored, only on this PC (never commit them):
 ## State
 
 - 3,324 tests, ruff and pyright passed locally. CI has no Factorio, so game-data tests are skipped there.
-- At 30 per minute: 155 of 191 vanilla items and 53 of 99 Space Age items build.
+- At 30 per minute: 158 of 191 vanilla items and 62 of 99 Space Age items build. Recipes that use their own output (Kovarex) are refused.
 - **Not yet confirmed by the user:** the latest fix. The mod was not sending power pole reach, so
   everything showed "No one-tile electric pole is available". The fix is installed in the user's mods
   folder. The user must quit Factorio completely, start it again and load the save; the mod then
@@ -38,7 +38,7 @@ Private, gitignored, only on this PC (never commit them):
 ## Open work
 
 1. Confirm the Training tab builds items after the restart.
-2. Recipes with several item products, pipes entering from the side (electrolyte), more than one
+2. Loop recipes (count only the gain and feed it back), pipes entering from the side (electrolyte), more than one
    row of inputs (quantum processor), non-electric machines.
 3. Trace the user's own pasted blueprints (today only validity and recipe are checked).
 4. Make several layouts per item, so ratings can choose between them and later train a model.

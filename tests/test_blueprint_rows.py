@@ -26,7 +26,7 @@ local function item(name, place) return {type="item", name=name, stack_size=50, 
 data:extend{
   {type="recipe-category", name="zz-assembly"},
   item("zz-grit"), item("zz-resin"), item("zz-wire"), item("zz-shell"), item("zz-core"),
-  item("zz-press", "zz-press"), item("zz-belt", "zz-belt"), item("zz-tunnel", "zz-tunnel"),
+  item("zz-alloy"), item("zz-press", "zz-press"), item("zz-belt", "zz-belt"), item("zz-tunnel", "zz-tunnel"),
   {type="assembling-machine", name="zz-press", crafting_categories={"zz-assembly"}, crafting_speed=2.5,
    energy_usage="500kW", energy_source={type="electric"},
    collision_box={{-1.9,-1.9},{1.9,1.9}},
@@ -44,6 +44,9 @@ data:extend{
                 {type="item",name="zz-grit",amount=1},{type="item",name="zz-resin",amount=1},
                 {type="fluid",name="zz-slurry",amount=20}},
    results={{type="item",name="zz-core",amount=1}}},
+  {type="recipe", name="zz-alloy", categories={"zz-assembly"}, energy_required=3,
+   ingredients={{type="item",name="zz-wire",amount=2}},
+   results={{type="item",name="zz-alloy",amount=1},{type="item",name="zz-shell",amount=3}}},
 }
 """
 
@@ -329,10 +332,61 @@ class VanillaBlueprints(unittest.TestCase):
     def test_unbuildable_requests_say_why(self):
         for request in ({"item": "no-such-item", "per_minute": 1},
                         {"item": "iron-gear-wheel", "per_minute": -1},
-                        {"item": "uranium-235", "per_minute": 10}):
+                        {"item": "metallic-asteroid-chunk", "per_minute": 10}):
             result = generate(self.catalog, request)
             self.assertEqual(result["status"], "unsupported", request)
             self.assertTrue(result["reason"])
+
+    def test_a_recipe_with_several_item_products_builds(self):
+        """A machine has one output buffer, so the products share a belt."""
+        result = generate(self.catalog, {"item": "jelly", "per_minute": 30})
+        self.assertEqual(result["status"], "ok", result)
+        outputs = {entry["item"] for entry in result["outputs"]}
+        self.assertIn("jelly", outputs)
+        self.assertIn("jellynut-seed", outputs)
+        self.assertTrue(any("also makes jellynut-seed" in note for note in result["warnings"]),
+                        result["warnings"])
+        Checker(self, self.game, self.catalog, result).check()
+
+    def test_a_fluid_with_an_item_by_product_keeps_both(self):
+        """The wanted fluid leaves on a pipe, the item on a belt."""
+        result = generate(self.catalog, {"item": "water", "per_minute": 30})
+        self.assertEqual(result["status"], "ok", result)
+        kinds = {entry["item"]: entry["kind"] for entry in result["outputs"]}
+        self.assertEqual(kinds.get("water"), "pipe")
+        self.assertEqual(kinds.get("barrel"), "belt")
+        Checker(self, self.game, self.catalog, result).check()
+
+    def test_a_recipe_that_consumes_its_own_output_is_never_used(self):
+        """Kovarex gives back 41 of 40: counting all 41 would be wrong."""
+        for item in ("uranium-235", "uranium-238", "pentapod-egg"):
+            with self.subTest(item=item):
+                result = generate(self.catalog, {"item": item, "per_minute": 30})
+                for stage in result.get("stages") or ():
+                    recipe = next(r for r in self.catalog["recipes"] if r["name"] == stage["recipe"])
+                    self.assertNotIn(stage["item"], [p["name"] for p in recipe["ingredients"]])
+        result = generate(self.catalog, {"item": "uranium-235", "per_minute": 30,
+                                         "recipes": {"uranium-235": "kovarex-enrichment-process"}})
+        self.assertEqual(result["status"], "unsupported", result)
+        self.assertIn("loop is not built yet", result["reason"])
+
+    def test_a_chance_based_product_is_still_refused(self):
+        """The wanted amount cannot be promised when the yield is a chance."""
+        for item in ("yumako-seed", "copper-bacteria", "metallic-asteroid-chunk"):
+            with self.subTest(item=item):
+                result = generate(self.catalog, {"item": item, "per_minute": 30})
+                self.assertEqual(result["status"], "unsupported", result)
+                self.assertIn("chance-based yield", result["reason"])
+
+    def test_a_multi_product_recipe_is_not_used_as_an_input(self):
+        """One belt cannot be split, so such an ingredient is supplied."""
+        result = generate(self.catalog, {"item": "iron-plate", "per_minute": 30})
+        self.assertEqual(result["status"], "ok", result)
+        recipes = {stage["recipe"] for stage in result["stages"]}
+        self.assertNotIn("advanced-metallic-asteroid-crushing", recipes)
+        supplied = {name for entry in result["inputs"] for name in entry["items"]}
+        self.assertIn("iron-ore", supplied)
+        Checker(self, self.game, self.catalog, result).check()
 
 
 @unittest.skipUnless(offline.game_root(), "no Factorio 2.1 installation")
@@ -352,6 +406,17 @@ class ModdedBlueprints(unittest.TestCase):
         names = {entity["name"] for entity in result["document"]["blueprint"]["entities"]}
         self.assertIn("zz-tunnel", names)
         self.assertIn("zz-slurry", [name for entry in result["inputs"] for name in entry["items"]])
+        Checker(self, self.game, self.catalog, result).check()
+
+    def test_a_mod_recipe_with_several_item_products_builds(self):
+        """A mod recipe with two item products sends both down one belt."""
+        result = generate(self.catalog, {"item": "zz-alloy", "per_minute": 60})
+        self.assertEqual(result["status"], "ok", result)
+        outputs = {entry["item"] for entry in result["outputs"]}
+        self.assertIn("zz-alloy", outputs)
+        self.assertIn("zz-shell", outputs)
+        self.assertTrue(any("also makes zz-shell" in note for note in result["warnings"]),
+                        result["warnings"])
         Checker(self, self.game, self.catalog, result).check()
 
 
