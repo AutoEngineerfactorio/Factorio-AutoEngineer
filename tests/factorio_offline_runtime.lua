@@ -83,6 +83,16 @@ local function underground_distance(prototype)
     end
 end
 
+--- The game calls these as proto.method(quality); passing the prototype fails.
+local function quality_method(result)
+    return function(quality)
+        if quality ~= nil and type(quality) ~= "string" then
+            error("Wrong argument: expected a quality")
+        end
+        return result()
+    end
+end
+
 local function entity_prototype(prototype)
     local source = prototype.energy_source
     local values = {
@@ -115,19 +125,19 @@ local function entity_prototype(prototype)
             "LuaElectricEnergySourcePrototype", {drain = (energy(source.drain) or 0) / 60})
     end
     if prototype.type == "inserter" then
-        values.get_inserter_rotation_speed = function() return prototype.rotation_speed end
+        values.get_inserter_rotation_speed = quality_method(function() return prototype.rotation_speed end)
     end
     if crafting_machine[prototype.type] then
-        values.get_crafting_speed = function() return prototype.crafting_speed or 1 end
+        values.get_crafting_speed = quality_method(function() return prototype.crafting_speed or 1 end)
     end
     if prototype.type == "electric-pole" then
-        values.get_supply_area_distance = function() return prototype.supply_area_distance end
-        values.get_max_wire_distance = function() return prototype.maximum_wire_distance or 0 end
+        values.get_supply_area_distance = quality_method(function() return prototype.supply_area_distance end)
+        values.get_max_wire_distance = quality_method(function() return prototype.maximum_wire_distance or 0 end)
     end
     if prototype.type == "generator" or prototype.type == "burner-generator" then
-        values.get_max_energy_production = function()
+        values.get_max_energy_production = quality_method(function()
             return (energy(prototype.max_power_output) or 900000) / 60
-        end
+        end)
     end
     return object("LuaEntityPrototype", values)
 end

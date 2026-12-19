@@ -1,10 +1,12 @@
 """Training tab of Blueprint Studio: look at each generated layout and judge it."""
 from __future__ import annotations
 
+import threading
 from importlib import import_module
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
+from blueprint_assistant import AssistantError, ask
 from blueprint_codec import BlueprintError
 from blueprint_rows import load_catalog
 from blueprint_training import (
@@ -18,6 +20,7 @@ from blueprint_training import (
     items_in,
     training_catalog,
 )
+from local_ai_health import healthy_local_ai
 from qt_factorio_icons import icon_pixmap
 
 qtw = import_module("PySide6.QtWidgets")
@@ -105,8 +108,17 @@ def draw_blueprint(scene: Any, result: Mapping[str, Any], prototypes: Mapping[st
     scene.setSceneRect(scene.itemsBoundingRect().adjusted(-20, -20, 20, 20))
 
 
+def _outdated(catalog: Mapping[str, Any]) -> bool:
+    """Whether the exporting mod predates underground belt distances."""
+    tunnels = [row for row in catalog.get("infrastructure") or ()
+               if row.get("type") == "underground-belt"]
+    return bool(tunnels) and not any(row.get("max_distance") for row in tunnels)
+
+
 class TrainingPanel(qtw.QWidget):
     """Go through a set of items, rate each layout and keep the answers."""
+
+    answered = qtc.Signal(object)        # the local AI's answer, from its thread
 
     def __init__(self, parent=None, *, home: Path | None = None):
         super().__init__(parent)
@@ -118,6 +130,7 @@ class TrainingPanel(qtw.QWidget):
         self.from_file = False
         self.store: TrainingStore | None = None
         self.store_error = ""
+        self.outdated = False
         self.assets_profile: Callable[[], str] = lambda: ""
         try:
             self.store = TrainingStore(home)
@@ -126,12 +139,25 @@ class TrainingPanel(qtw.QWidget):
         self.timer = qtc.QTimer(self)
         self.timer.setInterval(20)
         self.timer.timeout.connect(self.check_next)
+        self.asker: Callable[..., dict] = ask
+        self.answered.connect(self.apply_answer)
         self._init_ui()
         self.refresh()
 
     # --- layout ------------------------------------------------------------
     def _init_ui(self):
         root = qtw.QVBoxLayout(self)
+        asking = qtw.QHBoxLayout()
+        self.prompt = qtw.QLineEdit()
+        self.prompt.setPlaceholderText("Ask the AI, for example: 90 iron gear wheels per minute")
+        self.prompt.returnPressed.connect(self.ask_ai)
+        self.ask_button = qtw.QPushButton("Ask AI")
+        self.ask_button.clicked.connect(self.ask_ai)
+        self.ai_status = qtw.QLabel("AI: not checked")
+        asking.addWidget(self.prompt, 1)
+        asking.addWidget(self.ask_button)
+        asking.addWidget(self.ai_status)
+        root.addLayout(asking)
         top = qtw.QHBoxLayout()
         self.set_choice = qtw.QComboBox()
         self.set_choice.addItems(SETS)
@@ -227,6 +253,52 @@ class TrainingPanel(qtw.QWidget):
         self.rate_box.valueChanged.connect(lambda _value: self.rebuild())
         self.belt_choice.currentIndexChanged.connect(lambda _index: self.rebuild())
 
+    # --- the local AI --------------------------------------------------------
+    def ask_ai(self) -> None:
+        """Send the sentence to the local model without freezing the window."""
+        if not self.catalog:
+            self.message.setText("Load a save or open a catalog first, so the AI knows the items.")
+            return
+        text = self.prompt.text().strip()
+        if not text or not self.ask_button.isEnabled():
+            return
+        items = items_in(self.catalog, "Everything")
+        belts = [name for name in (self.belt_choice.itemData(i)
+                                   for i in range(self.belt_choice.count())) if name]
+        self.ask_button.setEnabled(False)
+        self.ai_status.setText("AI: thinking…")
+        asker, answered = self.asker, self.answered
+
+        def work() -> None:
+            try:
+                answered.emit(asker(text, items, belts))
+            except AssistantError as exc:
+                answered.emit(exc)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def apply_answer(self, answer: Any) -> None:
+        """Show the blueprint for what the model understood."""
+        self.ask_button.setEnabled(True)
+        if isinstance(answer, Exception):
+            self.ai_status.setText("AI: no answer")
+            self.message.setText(str(answer))
+            return
+        self.ai_status.setText("AI: connected")
+        item, rate, belt = answer["item"], answer["per_minute"], answer["belt"]
+        if item not in items_in(self.catalog or {}, self.set_choice.currentText()):
+            self.set_choice.setCurrentText("Everything")
+        self.filter_choice.setCurrentText("All")
+        if rate:
+            self.rate_box.setValue(rate)
+        if belt:
+            self.belt_choice.setCurrentIndex(self.belt_choice.findData(belt))
+        for index in range(self.list.count()):
+            if self.list.item(index).data(Qt.UserRole) == item:
+                self.list.setCurrentRow(index)
+        self.select(item)
+        self.message.setText(f"The AI understood: {item} at {self.rate_box.value():g}/min")
+
     # --- catalog ------------------------------------------------------------
     def set_snapshot(self, snapshot: Any) -> None:
         """Use the game's observed catalog, unless you opened one yourself."""
@@ -269,6 +341,7 @@ class TrainingPanel(qtw.QWidget):
     def rebuild(self) -> None:
         """Forget generated layouts after the catalog, rate or belt changed."""
         self.results.clear()
+        self.outdated = bool(self.catalog) and _outdated(self.catalog or {})
         self.refresh()
         if self.isVisible():
             self.timer.start()
@@ -329,6 +402,11 @@ class TrainingPanel(qtw.QWidget):
                 "No catalog yet. Load a single-player save with the AutoEngineer mod, "
                 "or open an exported catalog folder.")
             return
+        if self.outdated:
+            self.progress.setText(
+                "This catalog came from an older AutoEngineer mod, so nothing can be built "
+                "from it. Start the game with Launch game and load a save to export a new one.")
+            return
         verdicts = [self._record(item).get("verdict") for item in self.items]
         checked = [self.results[item] for item in self.items if item in self.results]
         self.progress.setText(
@@ -353,6 +431,9 @@ class TrainingPanel(qtw.QWidget):
 
     def showEvent(self, event):
         super().showEvent(event)
+        if self.ai_status.text() != "AI: connected":
+            self.ai_status.setText("AI: connected" if healthy_local_ai()
+                                   else "AI: not running (Launch game starts it)")
         if self.catalog:
             self.timer.start()
 

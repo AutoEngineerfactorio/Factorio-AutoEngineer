@@ -1,14 +1,18 @@
 """The Training tab: items come from the game, judgments are kept privately."""
 from __future__ import annotations
 
+import io
+import json
 import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import factorio_offline as offline
+from blueprint_assistant import AssistantError, ask, shortlist
 from blueprint_training import TrainingStore, check_own_blueprint, items_in
 from qt_catalog import catalog_snapshot
 
@@ -43,6 +47,42 @@ class StoreTests(unittest.TestCase):
                 TrainingStore(Path(folder)).update("x", verdict="great")
         with self.assertRaises(ValueError):
             check_own_blueprint("not a blueprint", "iron-gear-wheel")
+
+
+class AssistantTests(unittest.TestCase):
+    ITEMS = ["iron-gear-wheel", "iron-plate", "electronic-circuit", "advanced-circuit"]
+
+    def _reply(self, content):
+        body = io.BytesIO(json.dumps({"choices": [{"message": {"content": content}}]}).encode())
+        return mock.patch("urllib.request.urlopen", return_value=body)
+
+    def test_plural_words_find_the_item(self):
+        self.assertEqual(shortlist("make 90 iron gear wheels", self.ITEMS)[0], "iron-gear-wheel")
+        self.assertEqual(shortlist("something else", self.ITEMS), self.ITEMS)
+
+    def test_nicknames_reach_the_model_as_game_names(self):
+        items = ["automation-science-pack", "cryogenic-science-pack"]
+        with self._reply('{"item": "automation-science-pack", "per_minute": 0}') as call:
+            ask("I need Red Science", items)
+        sent = json.loads(call.call_args.args[0].data)
+        self.assertEqual(sent["messages"][1]["content"], "I need automation science pack")
+        self.assertEqual(sent["response_format"]["json_schema"]["schema"]["properties"]["item"]["enum"][0],
+                         "automation-science-pack")
+
+    def test_the_answer_is_checked_against_what_was_said(self):
+        with self._reply('{"item": "iron-gear-wheel", "per_minute": 90, "belt": "made-up"}'):
+            self.assertEqual(ask("90 iron gears a minute", self.ITEMS, ["transport-belt"]),
+                             {"item": "iron-gear-wheel", "per_minute": 90, "belt": None})
+        with self._reply('{"item": "iron-gear-wheel", "per_minute": 60, "belt": ""}'):
+            self.assertIsNone(ask("some iron gears", self.ITEMS)["per_minute"])
+
+    def test_a_missing_or_confused_model_is_explained(self):
+        with mock.patch("urllib.request.urlopen", side_effect=OSError):
+            with self.assertRaisesRegex(AssistantError, "not answering"):
+                ask("iron gears", self.ITEMS)
+        for content in ("not json", '{"item": "uranium", "per_minute": 0}'):
+            with self._reply(content), self.assertRaises(AssistantError):
+                ask("iron gears", self.ITEMS)
 
 
 @unittest.skipUnless(offline.game_root() and QApplication, "needs game data and PySide6")
@@ -118,6 +158,19 @@ class PanelTests(unittest.TestCase):
         self.panel.save_better()
         self.assertEqual(self.panel.message.text(), "Saved.")
         self.assertEqual(TrainingStore(Path(self.temp.name)).get("iron-gear-wheel")["better"], mine)
+
+    def test_an_ai_answer_opens_that_blueprint(self):
+        self.panel.apply_answer({"item": "holmium-plate", "per_minute": 45.0, "belt": None})
+        self.assertEqual((self.panel.item, self.panel.rate_box.value()), ("holmium-plate", 45.0))
+        self.assertEqual(self.panel.set_choice.currentText(), "Everything")
+        self.assertEqual(self.panel.ai_status.text(), "AI: connected")
+
+    def test_a_catalog_from_the_old_mod_is_named_as_such(self):
+        catalog = dict(self.panel.catalog or {})
+        catalog["infrastructure"] = [{k: v for k, v in row.items() if k != "max_distance"}
+                                     for row in catalog["infrastructure"]]
+        self.panel.set_catalog(catalog)
+        self.assertIn("older AutoEngineer mod", self.panel.progress.text())
 
     def test_background_check_marks_items(self):
         for _ in range(5):

@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 #: The Factorio version this AutoEngineer build supports.
-SUPPORTED_GAME_VERSION = "2.1.24"
+SUPPORTED_GAME_VERSION = "2.1.25"
 
 #: The profile file name inside a profile directory.
 PROFILE_FILE = "profile.json"

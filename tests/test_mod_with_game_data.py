@@ -61,6 +61,9 @@ class ModWithGameData(unittest.TestCase):
         rows = {row["name"]: row for row in capabilities["infrastructure"]}
         for name, prototype in self.raw["underground-belt"].items():
             self.assertEqual(rows[name].get("max_distance"), prototype["max_distance"], name)
+        for name, prototype in self.raw["electric-pole"].items():
+            self.assertEqual(rows[name].get("supply_area_distance"), prototype["supply_area_distance"], name)
+            self.assertEqual(rows[name].get("max_wire_distance"), prototype["maximum_wire_distance"], name)
 
     def test_the_app_accepts_the_catalog(self):
         capabilities = self.catalog()["capabilities"]

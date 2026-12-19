@@ -1082,14 +1082,14 @@ do
                 end
                 local method = member(proto,"get_supply_area_distance")
                 if type(method)=="function" then
-                    local ok, distance=pcall(method, proto)
+                    local ok, distance=pcall(method)
                     if ok and type(distance)=="number" and distance>=0 then
                         row.supply_area_distance=distance
                     end
                 end
                 local reach_method = member(proto,"get_max_wire_distance")
                 if type(reach_method)=="function" then
-                    local ok, distance=pcall(reach_method, proto)
+                    local ok, distance=pcall(reach_method)
                     if ok and type(distance)=="number" and distance>0 then
                         row.max_wire_distance=distance
                     end
@@ -1101,7 +1101,7 @@ do
                 local production_method = member(proto,
                     "get_max_energy_production")
                 if type(production_method)=="function" then
-                    local ok, watts=pcall(production_method, proto)
+                    local ok, watts=pcall(production_method)
                     if ok and type(watts)=="number" and watts==watts
                         and watts>=0 and watts<math.huge then
                         row.max_energy_production_watts=watts

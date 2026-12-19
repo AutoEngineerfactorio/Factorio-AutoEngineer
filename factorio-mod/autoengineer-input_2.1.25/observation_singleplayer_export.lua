@@ -2,6 +2,9 @@
 -- Exported pages are namespaced by save identity and mod signature.
 local observation = require("observation")
 local PAGE_SIZE = 32
+-- Raise this when the exported rows change, so saves write their catalog again
+-- even though the mod list is the same.
+local CATALOG_FORMAT = 2
 local PERIOD = 60
 local MAX_SPEED = 64
 local MARKER_SECONDS = 10
@@ -229,6 +232,12 @@ script.on_nth_tick(PERIOD, function()
                     mod_signature=mods_signature(), sample=sample}),
                 false, player.index)
         end
+    end
+    if job.format ~= CATALOG_FORMAT then
+        record_reset(job, "catalog_format_changed")
+        job.format, job.page, job.complete = CATALOG_FORMAT, 1, false
+        job.next_export_tick = 0
+        job.generation = job.generation + 1
     end
     if job.complete then
         if not job.research_dirty then return end
