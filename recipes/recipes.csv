@@ -1,0 +1,654 @@
+﻿recipe,category,seconds,ingredients,products,hidden,unlocked_in_save
+accumulator,crafting,10,5 battery; 2 iron-plate,1 accumulator,False,False
+accumulator-recycling,recycling,0.625,1 accumulator,1 battery; 0 iron-plate,True,False
+acid-neutralisation,chemistry,0.5,1 calcite; 100 sulfuric-acid,1000 steam,False,False
+active-provider-chest,crafting,0.5,1 advanced-circuit; 3 electronic-circuit; 1 steel-chest,1 active-provider-chest,False,False
+active-provider-chest-recycling,recycling,0.03125,1 active-provider-chest,0 advanced-circuit; 0 electronic-circuit; 0 steel-chest,True,False
+advanced-carbonic-asteroid-crushing,crushing,5,1 carbonic-asteroid-chunk,5 carbon; 1 carbonic-asteroid-chunk; 2 sulfur,False,False
+advanced-circuit,crafting,6,4 copper-cable; 2 electronic-circuit; 2 plastic-bar,1 advanced-circuit,False,False
+advanced-circuit-recycling,recycling,0.375,1 advanced-circuit,1 copper-cable; 0 electronic-circuit; 0 plastic-bar,True,False
+advanced-metallic-asteroid-crushing,crushing,5,1 metallic-asteroid-chunk,4 copper-ore; 10 iron-ore; 1 metallic-asteroid-chunk,False,False
+advanced-oil-processing,oil-processing,5,100 crude-oil; 50 water,25 heavy-oil; 45 light-oil; 55 petroleum-gas,False,False
+advanced-oxide-asteroid-crushing,crushing,5,1 oxide-asteroid-chunk,2 calcite; 3 ice; 1 oxide-asteroid-chunk,False,False
+advanced-thruster-fuel,chemistry,10,1 calcite; 2 carbon; 100 water,1500 thruster-fuel,False,False
+advanced-thruster-oxidizer,chemistry,10,1 calcite; 2 iron-ore; 100 water,1500 thruster-oxidizer,False,False
+agricultural-science-pack,organic,4,1 bioflux; 1 pentapod-egg,1 agricultural-science-pack,False,False
+agricultural-science-pack-recycling,recycling,0.25,1 agricultural-science-pack,1 agricultural-science-pack,True,False
+agricultural-tower,crafting,10,3 electronic-circuit; 1 landfill; 20 spoilage; 10 steel-plate,1 agricultural-tower,False,False
+agricultural-tower-recycling,recycling,0.625,1 agricultural-tower,0 electronic-circuit; 0 landfill; 5 spoilage; 2 steel-plate,True,False
+ammonia-rocket-fuel,chemistry,10,500 ammonia; 10 solid-fuel; 50 water,1 rocket-fuel,False,False
+ammoniacal-solution-separation,chemistry,1,50 ammoniacal-solution,50 ammonia; 5 ice,False,False
+arithmetic-combinator,crafting,0.5,5 copper-cable; 5 electronic-circuit,1 arithmetic-combinator,False,False
+arithmetic-combinator-recycling,recycling,0.03125,1 arithmetic-combinator,1 copper-cable; 1 electronic-circuit,True,False
+artificial-jellynut-soil,crafting,2,2 jellynut-seed; 5 landfill; 50 nutrients,10 artificial-jellynut-soil,False,False
+artificial-jellynut-soil-recycling,recycling,0.0125,1 artificial-jellynut-soil,0 jellynut-seed; 0 landfill; 1 nutrients,True,False
+artificial-yumako-soil,crafting,2,5 landfill; 50 nutrients; 2 yumako-seed,10 artificial-yumako-soil,False,False
+artificial-yumako-soil-recycling,recycling,0.0125,1 artificial-yumako-soil,0 landfill; 1 nutrients; 0 yumako-seed,True,False
+artillery-shell,crafting,15,1 calcite; 8 explosives; 1 radar; 4 tungsten-plate,1 artillery-shell,False,False
+artillery-shell-recycling,recycling,0.9375,1 artillery-shell,0 calcite; 2 explosives; 0 radar; 1 tungsten-plate,True,False
+artillery-turret,crafting,40,40 iron-gear-wheel; 10 processing-unit; 60 refined-concrete; 60 tungsten-plate,1 artillery-turret,False,False
+artillery-turret-recycling,recycling,2.5,1 artillery-turret,10 iron-gear-wheel; 2 processing-unit; 15 refined-concrete; 15 tungsten-plate,True,False
+artillery-wagon,crafting,4,60 engine-unit; 40 iron-gear-wheel; 10 processing-unit; 60 refined-concrete; 60 tungsten-plate,1 artillery-wagon,False,False
+artillery-wagon-recycling,recycling,0.25,1 artillery-wagon,15 engine-unit; 10 iron-gear-wheel; 2 processing-unit; 15 refined-concrete; 15 tungsten-plate,True,False
+assembling-machine-1,crafting,0.5,3 electronic-circuit; 5 iron-gear-wheel; 9 iron-plate,1 assembling-machine-1,False,False
+assembling-machine-1-recycling,recycling,0.03125,1 assembling-machine-1,0 electronic-circuit; 1 iron-gear-wheel; 2 iron-plate,True,False
+assembling-machine-2,crafting,0.5,1 assembling-machine-1; 3 electronic-circuit; 5 iron-gear-wheel; 2 steel-plate,1 assembling-machine-2,False,False
+assembling-machine-2-recycling,recycling,0.03125,1 assembling-machine-2,0 assembling-machine-1; 0 electronic-circuit; 1 iron-gear-wheel; 0 steel-plate,True,False
+assembling-machine-3,crafting,0.5,2 assembling-machine-2; 4 speed-module,1 assembling-machine-3,False,False
+assembling-machine-3-recycling,recycling,0.03125,1 assembling-machine-3,0 assembling-machine-2; 1 speed-module,True,False
+asteroid-collector,crafting,10,8 electric-engine-unit; 20 low-density-structure; 5 processing-unit,1 asteroid-collector,False,False
+asteroid-collector-recycling,recycling,0.625,1 asteroid-collector,2 electric-engine-unit; 5 low-density-structure; 1 processing-unit,True,False
+atomic-bomb,crafting,50,10 explosives; 10 processing-unit; 100 uranium-235,1 atomic-bomb,False,False
+atomic-bomb-recycling,recycling,3.125,1 atomic-bomb,2 explosives; 2 processing-unit; 25 uranium-235,True,False
+automation-science-pack,crafting,5,1 copper-plate; 1 iron-gear-wheel,1 automation-science-pack,False,False
+automation-science-pack-recycling,recycling,0.3125,1 automation-science-pack,1 automation-science-pack,True,False
+barrel,crafting,1,1 steel-plate,1 barrel,False,False
+barrel-recycling,recycling,0.0625,1 barrel,0 steel-plate,True,False
+basic-oil-processing,oil-processing,5,100 crude-oil,45 petroleum-gas,False,False
+battery,chemistry,4,1 copper-plate; 1 iron-plate; 20 sulfuric-acid,1 battery,False,False
+battery-equipment,crafting,10,5 battery; 10 steel-plate,1 battery-equipment,False,False
+battery-equipment-recycling,recycling,0.625,1 battery-equipment,1 battery; 2 steel-plate,True,False
+battery-mk2-equipment,crafting,10,10 battery-equipment; 5 low-density-structure; 15 processing-unit,1 battery-mk2-equipment,False,False
+battery-mk2-equipment-recycling,recycling,0.625,1 battery-mk2-equipment,2 battery-equipment; 1 low-density-structure; 3 processing-unit,True,False
+battery-mk3-equipment,crafting,10,5 battery-mk2-equipment; 10 supercapacitor,1 battery-mk3-equipment,False,False
+battery-mk3-equipment-recycling,recycling,0.625,1 battery-mk3-equipment,1 battery-mk2-equipment; 2 supercapacitor,True,False
+battery-recycling,recycling,0.25,1 battery,0 copper-plate; 0 iron-plate,True,False
+beacon,crafting,15,20 advanced-circuit; 10 copper-cable; 20 electronic-circuit; 10 steel-plate,1 beacon,False,False
+beacon-recycling,recycling,0.9375,1 beacon,5 advanced-circuit; 2 copper-cable; 5 electronic-circuit; 2 steel-plate,True,False
+belt-immunity-equipment,crafting,10,5 advanced-circuit; 10 steel-plate,1 belt-immunity-equipment,False,False
+belt-immunity-equipment-recycling,recycling,0.625,1 belt-immunity-equipment,1 advanced-circuit; 2 steel-plate,True,False
+big-electric-pole,crafting,0.5,4 copper-cable; 8 iron-stick; 5 steel-plate,1 big-electric-pole,False,False
+big-electric-pole-recycling,recycling,0.03125,1 big-electric-pole,1 copper-cable; 2 iron-stick; 1 steel-plate,True,False
+big-mining-drill,metallurgy,30,10 advanced-circuit; 10 electric-engine-unit; 1 electric-mining-drill; 200 molten-iron; 20 tungsten-carbide,1 big-mining-drill,False,False
+big-mining-drill-recycling,recycling,1.875,1 big-mining-drill,2 advanced-circuit; 2 electric-engine-unit; 0 electric-mining-drill; 5 tungsten-carbide,True,False
+biochamber,organic,20,5 electronic-circuit; 20 iron-plate; 1 landfill; 5 nutrients; 1 pentapod-egg,1 biochamber,False,False
+biochamber-recycling,recycling,1.25,1 biochamber,1 electronic-circuit; 5 iron-plate; 0 landfill; 1 nutrients; 0 pentapod-egg,True,False
+bioflux,organic,6,12 jelly; 15 yumako-mash,4 bioflux,False,False
+bioflux-recycling,recycling,0.09375,1 bioflux,1 bioflux,True,False
+biolab,crafting,10,10 biter-egg; 2 capture-robot-rocket; 1 lab; 25 refined-concrete; 3 uranium-235,1 biolab,False,False
+biolab-recycling,recycling,0.625,1 biolab,1 biolab,True,False
+biolubricant,organic,3,60 jelly,20 lubricant,False,False
+bioplastic,organic,2,1 bioflux; 4 yumako-mash,3 plastic-bar,False,False
+biosulfur,organic,2,1 bioflux; 5 spoilage,2 sulfur,False,False
+biter-egg,captive-spawner-process,10,,5 biter-egg,False,False
+biter-egg-recycling,recycling,0.125,1 biter-egg,1 biter-egg,True,False
+blueprint-book-recycling,recycling,0.03125,1 blueprint-book,1 blueprint-book,True,False
+blueprint-recycling,recycling,0.03125,1 blueprint,1 blueprint,True,False
+boiler,crafting,0.5,4 pipe; 1 stone-furnace,1 boiler,False,False
+boiler-recycling,recycling,0.03125,1 boiler,1 pipe; 0 stone-furnace,True,False
+bottomless-chest-recycling,recycling,0.03125,1 bottomless-chest,1 bottomless-chest,True,False
+buffer-chest,crafting,0.5,1 advanced-circuit; 3 electronic-circuit; 1 steel-chest,1 buffer-chest,False,False
+buffer-chest-recycling,recycling,0.03125,1 buffer-chest,0 advanced-circuit; 0 electronic-circuit; 0 steel-chest,True,False
+bulk-inserter,crafting,0.5,1 advanced-circuit; 15 electronic-circuit; 1 fast-inserter; 15 iron-gear-wheel,1 bulk-inserter,False,False
+bulk-inserter-recycling,recycling,0.03125,1 bulk-inserter,0 advanced-circuit; 3 electronic-circuit; 0 fast-inserter; 3 iron-gear-wheel,True,False
+burner-generator-recycling,recycling,0.03125,1 burner-generator,1 burner-generator,True,False
+burner-inserter,crafting,0.5,1 iron-gear-wheel; 1 iron-plate,1 burner-inserter,False,True
+burner-inserter-recycling,recycling,0.03125,1 burner-inserter,0 iron-gear-wheel; 0 iron-plate,True,False
+burner-mining-drill,crafting,2,3 iron-gear-wheel; 3 iron-plate; 1 stone-furnace,1 burner-mining-drill,False,True
+burner-mining-drill-recycling,recycling,0.125,1 burner-mining-drill,0 iron-gear-wheel; 0 iron-plate; 0 stone-furnace,True,False
+burnt-spoilage,organic,12,6 spoilage,1 carbon,False,False
+calcite-recycling,recycling,0.03125,1 calcite,1 calcite,True,False
+cannon-shell,crafting,8,1 explosives; 2 plastic-bar; 2 steel-plate,1 cannon-shell,False,False
+cannon-shell-recycling,recycling,0.5,1 cannon-shell,0 explosives; 0 plastic-bar; 0 steel-plate,True,False
+captive-biter-spawner,cryogenics,10,10 biter-egg; 1 capture-robot-rocket; 100 fluoroketone-cold; 15 uranium-235,1 captive-biter-spawner,False,False
+captive-biter-spawner-recycling,recycling,0.625,1 captive-biter-spawner,1 captive-biter-spawner,True,False
+capture-robot-rocket,crafting,10,20 bioflux; 1 flying-robot-frame; 2 processing-unit; 2 steel-plate,1 capture-robot-rocket,False,False
+capture-robot-rocket-recycling,recycling,0.625,1 capture-robot-rocket,5 bioflux; 0 flying-robot-frame; 0 processing-unit; 0 steel-plate,True,False
+car,crafting,2,8 engine-unit; 20 iron-plate; 5 steel-plate,1 car,False,False
+car-recycling,recycling,0.125,1 car,2 engine-unit; 5 iron-plate; 1 steel-plate,True,False
+carbon,chemistry,1,2 coal; 20 sulfuric-acid,1 carbon,False,False
+carbon-fiber,organic,5,1 carbon; 10 yumako-mash,1 carbon-fiber,False,False
+carbon-fiber-recycling,recycling,0.3125,1 carbon-fiber,1 carbon-fiber,True,False
+carbon-recycling,recycling,0.0625,1 carbon,1 carbon,True,False
+carbonic-asteroid-chunk-recycling,recycling,0.03125,1 carbonic-asteroid-chunk,1 carbonic-asteroid-chunk,True,False
+carbonic-asteroid-crushing,crushing,2,1 carbonic-asteroid-chunk,10 carbon; 1 carbonic-asteroid-chunk,False,False
+carbonic-asteroid-reprocessing,crushing,2,1 carbonic-asteroid-chunk,1 carbonic-asteroid-chunk; 1 metallic-asteroid-chunk; 1 oxide-asteroid-chunk,False,False
+cargo-bay,crafting,10,20 low-density-structure; 5 processing-unit; 20 steel-plate,1 cargo-bay,False,False
+cargo-bay-recycling,recycling,0.625,1 cargo-bay,5 low-density-structure; 1 processing-unit; 5 steel-plate,True,False
+cargo-landing-pad,crafting,30,200 concrete; 10 processing-unit; 25 steel-plate,1 cargo-landing-pad,False,False
+cargo-landing-pad-recycling,recycling,1.875,1 cargo-landing-pad,50 concrete; 2 processing-unit; 6 steel-plate,True,False
+cargo-wagon,crafting,1,10 iron-gear-wheel; 20 iron-plate; 20 steel-plate,1 cargo-wagon,False,False
+cargo-wagon-recycling,recycling,0.0625,1 cargo-wagon,2 iron-gear-wheel; 5 iron-plate; 5 steel-plate,True,False
+casting-copper,metallurgy,3.2,20 molten-copper,2 copper-plate,False,False
+casting-copper-cable,metallurgy,1,5 molten-copper,2 copper-cable,False,False
+casting-iron,metallurgy,3.2,20 molten-iron,2 iron-plate,False,False
+casting-iron-gear-wheel,metallurgy,1,10 molten-iron,1 iron-gear-wheel,False,False
+casting-iron-stick,metallurgy,1,20 molten-iron,4 iron-stick,False,False
+casting-low-density-structure,metallurgy,15,250 molten-copper; 80 molten-iron; 5 plastic-bar,1 low-density-structure,False,False
+casting-pipe,metallurgy,1,10 molten-iron,1 pipe,False,False
+casting-pipe-to-ground,metallurgy,1,50 molten-iron; 10 pipe,2 pipe-to-ground,False,False
+casting-steel,metallurgy,3.2,30 molten-iron,1 steel-plate,False,False
+centrifuge,crafting,4,100 advanced-circuit; 100 concrete; 100 iron-gear-wheel; 50 steel-plate,1 centrifuge,False,False
+centrifuge-recycling,recycling,0.25,1 centrifuge,25 advanced-circuit; 25 concrete; 25 iron-gear-wheel; 12 steel-plate,True,False
+chemical-plant,crafting,5,5 electronic-circuit; 5 iron-gear-wheel; 5 pipe; 5 steel-plate,1 chemical-plant,False,False
+chemical-plant-recycling,recycling,0.3125,1 chemical-plant,1 electronic-circuit; 1 iron-gear-wheel; 1 pipe; 1 steel-plate,True,False
+chemical-science-pack,crafting,24,3 advanced-circuit; 2 engine-unit; 1 sulfur,2 chemical-science-pack,False,False
+chemical-science-pack-recycling,recycling,0.75,1 chemical-science-pack,1 chemical-science-pack,True,False
+cliff-explosives,crafting,8,1 barrel; 10 calcite; 10 explosives; 1 grenade,1 cliff-explosives,False,False
+cliff-explosives-recycling,recycling,0.5,1 cliff-explosives,0 barrel; 2 calcite; 2 explosives; 0 grenade,True,False
+clock-combinator,crafting,0.5,5 copper-cable; 2 electronic-circuit,1 clock-combinator,False,False
+clock-combinator-recycling,recycling,0.03125,1 clock-combinator,1 copper-cable; 0 electronic-circuit,True,False
+cluster-grenade,crafting,8,5 explosives; 7 grenade; 5 steel-plate,1 cluster-grenade,False,False
+cluster-grenade-recycling,recycling,0.5,1 cluster-grenade,1 explosives; 1 grenade; 1 steel-plate,True,False
+coal-liquefaction,oil-processing,5,10 coal; 25 heavy-oil; 50 steam,90 heavy-oil; 20 light-oil; 10 petroleum-gas,False,False
+coal-recycling,recycling,0.03125,1 coal,1 coal,True,False
+coal-synthesis,chemistry,2,5 carbon; 1 sulfur; 10 water,1 coal,False,False
+coin-recycling,recycling,0.03125,1 coin,1 coin,True,False
+combat-shotgun,crafting,10,10 copper-plate; 5 iron-gear-wheel; 15 steel-plate; 10 wood,1 combat-shotgun,False,False
+combat-shotgun-recycling,recycling,0.625,1 combat-shotgun,2 copper-plate; 1 iron-gear-wheel; 3 steel-plate; 2 wood,True,False
+concrete,crafting-with-fluid,10,1 iron-ore; 5 stone-brick; 100 water,10 concrete,False,False
+concrete-from-molten-iron,metallurgy,10,20 molten-iron; 5 stone-brick; 100 water,10 concrete,False,False
+concrete-recycling,recycling,0.0625,1 concrete,0 iron-ore; 0 stone-brick,True,False
+constant-combinator,crafting,0.5,5 copper-cable; 2 electronic-circuit,1 constant-combinator,False,False
+constant-combinator-recycling,recycling,0.03125,1 constant-combinator,1 copper-cable; 0 electronic-circuit,True,False
+construction-robot,crafting,0.5,2 electronic-circuit; 1 flying-robot-frame,1 construction-robot,False,False
+construction-robot-recycling,recycling,0.03125,1 construction-robot,0 electronic-circuit; 0 flying-robot-frame,True,False
+copper-bacteria,organic,1,3 yumako-mash,1 copper-bacteria; 1 spoilage,False,False
+copper-bacteria-cultivation,organic,4,1 bioflux; 1 copper-bacteria,4 copper-bacteria,False,False
+copper-bacteria-recycling,recycling,0.0625,1 copper-bacteria,1 copper-bacteria,True,False
+copper-cable,crafting,0.5,1 copper-plate,2 copper-cable,False,False
+copper-cable-recycling,recycling,0.015625,1 copper-cable,0 copper-plate,True,False
+copper-ore-melting,metallurgy,32,1 calcite; 50 copper-ore,500 molten-copper,False,False
+copper-ore-recycling,recycling,0.03125,1 copper-ore,1 copper-ore,True,False
+copper-plate,smelting,3.2,1 copper-ore,1 copper-plate,False,True
+copper-plate-recycling,recycling,0.2,1 copper-plate,1 copper-plate,True,False
+crude-oil-barrel,crafting-with-fluid,0.2,1 barrel; 50 crude-oil,1 crude-oil-barrel,False,False
+crude-oil-barrel-recycling,recycling,0.0125,1 crude-oil-barrel,0 barrel,True,False
+crusher,crafting,10,10 electric-engine-unit; 20 low-density-structure; 10 steel-plate,1 crusher,False,False
+crusher-recycling,recycling,0.625,1 crusher,2 electric-engine-unit; 5 low-density-structure; 2 steel-plate,True,False
+cryogenic-plant,cryogenics,10,20 lithium-plate; 20 processing-unit; 40 refined-concrete; 20 superconductor,1 cryogenic-plant,False,False
+cryogenic-plant-recycling,recycling,0.625,1 cryogenic-plant,5 lithium-plate; 5 processing-unit; 10 refined-concrete; 5 superconductor,True,False
+cryogenic-science-pack,cryogenics,20,6 fluoroketone-cold; 3 ice; 1 lithium-plate,1 cryogenic-science-pack; 3 fluoroketone-hot,False,False
+cryogenic-science-pack-recycling,recycling,1.25,1 cryogenic-science-pack,1 cryogenic-science-pack,True,False
+decider-combinator,crafting,0.5,5 copper-cable; 5 electronic-circuit,1 decider-combinator,False,False
+decider-combinator-recycling,recycling,0.03125,1 decider-combinator,1 copper-cable; 1 electronic-circuit,True,False
+deconstruction-planner-recycling,recycling,0.03125,1 deconstruction-planner,1 deconstruction-planner,True,False
+defender-capsule,crafting,8,3 electronic-circuit; 3 iron-gear-wheel; 3 piercing-rounds-magazine,1 defender-capsule,False,False
+defender-capsule-recycling,recycling,0.5,1 defender-capsule,0 electronic-circuit; 0 iron-gear-wheel; 0 piercing-rounds-magazine,True,False
+depleted-uranium-fuel-cell-recycling,recycling,0.03125,1 depleted-uranium-fuel-cell,1 depleted-uranium-fuel-cell,True,False
+destroyer-capsule,crafting,15,4 distractor-capsule; 1 processing-unit; 4 steel-plate,1 destroyer-capsule,False,False
+destroyer-capsule-recycling,recycling,0.9375,1 destroyer-capsule,1 distractor-capsule; 0 processing-unit; 1 steel-plate,True,False
+discharge-defense-equipment,crafting,10,10 laser-turret; 5 processing-unit; 20 steel-plate,1 discharge-defense-equipment,False,False
+discharge-defense-equipment-recycling,recycling,0.625,1 discharge-defense-equipment,2 laser-turret; 1 processing-unit; 5 steel-plate,True,False
+display-panel,crafting,0.5,1 electronic-circuit; 1 iron-plate,1 display-panel,False,False
+display-panel-recycling,recycling,0.03125,1 display-panel,0 electronic-circuit; 0 iron-plate,True,False
+distractor-capsule,crafting,15,3 advanced-circuit; 4 defender-capsule,1 distractor-capsule,False,False
+distractor-capsule-recycling,recycling,0.9375,1 distractor-capsule,0 advanced-circuit; 1 defender-capsule,True,False
+efficiency-module,crafting,15,5 advanced-circuit; 5 electronic-circuit,1 efficiency-module,False,False
+efficiency-module-2,crafting,30,5 advanced-circuit; 4 efficiency-module; 5 processing-unit,1 efficiency-module-2,False,False
+efficiency-module-2-recycling,recycling,1.875,1 efficiency-module-2,1 advanced-circuit; 1 efficiency-module; 1 processing-unit,True,False
+efficiency-module-3,crafting,60,5 advanced-circuit; 4 efficiency-module-2; 5 processing-unit; 5 spoilage,1 efficiency-module-3,False,False
+efficiency-module-3-recycling,recycling,3.75,1 efficiency-module-3,1 advanced-circuit; 1 efficiency-module-2; 1 processing-unit; 1 spoilage,True,False
+efficiency-module-recycling,recycling,0.9375,1 efficiency-module,1 advanced-circuit; 1 electronic-circuit,True,False
+electric-energy-interface-equipment-recycling,recycling,0.03125,1 electric-energy-interface-equipment,1 electric-energy-interface-equipment,True,False
+electric-energy-interface-recycling,recycling,0.03125,1 electric-energy-interface,1 electric-energy-interface,True,False
+electric-engine-unit,crafting-with-fluid,10,2 electronic-circuit; 1 engine-unit; 15 lubricant,1 electric-engine-unit,False,False
+electric-engine-unit-recycling,recycling,0.625,1 electric-engine-unit,0 electronic-circuit; 0 engine-unit,True,False
+electric-furnace,crafting,5,5 advanced-circuit; 10 steel-plate; 10 stone-brick,1 electric-furnace,False,False
+electric-furnace-recycling,recycling,0.3125,1 electric-furnace,1 advanced-circuit; 2 steel-plate; 2 stone-brick,True,False
+electric-mining-drill,crafting,2,3 electronic-circuit; 5 iron-gear-wheel; 10 iron-plate,1 electric-mining-drill,False,False
+electric-mining-drill-recycling,recycling,0.125,1 electric-mining-drill,0 electronic-circuit; 1 iron-gear-wheel; 2 iron-plate,True,False
+electrolyte,electromagnetics,5,10 heavy-oil; 10 holmium-solution; 1 stone,10 electrolyte,False,False
+electromagnetic-plant,electromagnetics,10,150 holmium-plate; 50 processing-unit; 50 refined-concrete; 50 steel-plate,1 electromagnetic-plant,False,False
+electromagnetic-plant-recycling,recycling,0.625,1 electromagnetic-plant,37 holmium-plate; 12 processing-unit; 12 refined-concrete; 12 steel-plate,True,False
+electromagnetic-science-pack,electromagnetics,10,1 accumulator; 25 electrolyte; 25 holmium-solution; 1 supercapacitor,1 electromagnetic-science-pack,False,False
+electromagnetic-science-pack-recycling,recycling,0.625,1 electromagnetic-science-pack,1 electromagnetic-science-pack,True,False
+electronic-circuit,crafting,0.5,3 copper-cable; 1 iron-plate,1 electronic-circuit,False,False
+electronic-circuit-recycling,recycling,0.03125,1 electronic-circuit,0 copper-cable; 0 iron-plate,True,False
+empty-crude-oil-barrel,crafting-with-fluid,0.2,1 crude-oil-barrel,1 barrel; 50 crude-oil,False,False
+empty-fluoroketone-cold-barrel,crafting-with-fluid,0.2,1 fluoroketone-cold-barrel,1 barrel; 50 fluoroketone-cold,False,False
+empty-fluoroketone-hot-barrel,crafting-with-fluid,0.2,1 fluoroketone-hot-barrel,1 barrel; 50 fluoroketone-hot,False,False
+empty-heavy-oil-barrel,crafting-with-fluid,0.2,1 heavy-oil-barrel,1 barrel; 50 heavy-oil,False,False
+empty-light-oil-barrel,crafting-with-fluid,0.2,1 light-oil-barrel,1 barrel; 50 light-oil,False,False
+empty-lubricant-barrel,crafting-with-fluid,0.2,1 lubricant-barrel,1 barrel; 50 lubricant,False,False
+empty-module-slot-recycling,recycling,0.03125,1 empty-module-slot,1 empty-module-slot,True,False
+empty-petroleum-gas-barrel,crafting-with-fluid,0.2,1 petroleum-gas-barrel,1 barrel; 50 petroleum-gas,False,False
+empty-sulfuric-acid-barrel,crafting-with-fluid,0.2,1 sulfuric-acid-barrel,1 barrel; 50 sulfuric-acid,False,False
+empty-water-barrel,crafting-with-fluid,0.2,1 water-barrel,1 barrel; 50 water,False,False
+energy-shield-equipment,crafting,10,5 advanced-circuit; 10 steel-plate,1 energy-shield-equipment,False,False
+energy-shield-equipment-recycling,recycling,0.625,1 energy-shield-equipment,1 advanced-circuit; 2 steel-plate,True,False
+energy-shield-mk2-equipment,crafting,10,10 energy-shield-equipment; 5 low-density-structure; 5 processing-unit,1 energy-shield-mk2-equipment,False,False
+energy-shield-mk2-equipment-recycling,recycling,0.625,1 energy-shield-mk2-equipment,2 energy-shield-equipment; 1 low-density-structure; 1 processing-unit,True,False
+engine-unit,advanced-crafting,10,1 iron-gear-wheel; 2 pipe; 1 steel-plate,1 engine-unit,False,False
+engine-unit-recycling,recycling,0.625,1 engine-unit,0 iron-gear-wheel; 0 pipe; 0 steel-plate,True,False
+exoskeleton-equipment,crafting,10,30 electric-engine-unit; 10 processing-unit; 20 steel-plate,1 exoskeleton-equipment,False,False
+exoskeleton-equipment-recycling,recycling,0.625,1 exoskeleton-equipment,7 electric-engine-unit; 2 processing-unit; 5 steel-plate,True,False
+explosive-cannon-shell,crafting,8,2 explosives; 2 plastic-bar; 2 steel-plate,1 explosive-cannon-shell,False,False
+explosive-cannon-shell-recycling,recycling,0.5,1 explosive-cannon-shell,0 explosives; 0 plastic-bar; 0 steel-plate,True,False
+explosive-rocket,crafting,8,2 explosives; 1 rocket,1 explosive-rocket,False,False
+explosive-rocket-recycling,recycling,0.5,1 explosive-rocket,0 explosives; 0 rocket,True,False
+explosive-uranium-cannon-shell,crafting,12,1 explosive-cannon-shell; 1 uranium-238,1 explosive-uranium-cannon-shell,False,False
+explosive-uranium-cannon-shell-recycling,recycling,0.75,1 explosive-uranium-cannon-shell,0 explosive-cannon-shell; 0 uranium-238,True,False
+explosives,chemistry,4,1 coal; 1 sulfur; 10 water,2 explosives,False,False
+explosives-recycling,recycling,0.125,1 explosives,1 explosives,True,False
+express-loader,crafting,10,5 express-transport-belt; 1 fast-loader,1 express-loader,True,False
+express-loader-recycling,recycling,0.625,1 express-loader,1 express-transport-belt; 0 fast-loader,True,False
+express-splitter,crafting-with-fluid,2,10 advanced-circuit; 1 fast-splitter; 10 iron-gear-wheel; 80 lubricant,1 express-splitter,False,False
+express-splitter-recycling,recycling,0.125,1 express-splitter,2 advanced-circuit; 0 fast-splitter; 2 iron-gear-wheel,True,False
+express-transport-belt,crafting-with-fluid,0.5,1 fast-transport-belt; 10 iron-gear-wheel; 20 lubricant,1 express-transport-belt,False,False
+express-transport-belt-recycling,recycling,0.03125,1 express-transport-belt,0 fast-transport-belt; 2 iron-gear-wheel,True,False
+express-underground-belt,crafting-with-fluid,2,2 fast-underground-belt; 80 iron-gear-wheel; 40 lubricant,2 express-underground-belt,False,False
+express-underground-belt-recycling,recycling,0.0625,1 express-underground-belt,0 fast-underground-belt; 10 iron-gear-wheel,True,False
+fast-inserter,crafting,0.5,2 electronic-circuit; 1 inserter; 2 iron-plate,1 fast-inserter,False,False
+fast-inserter-recycling,recycling,0.03125,1 fast-inserter,0 electronic-circuit; 0 inserter; 0 iron-plate,True,False
+fast-loader,crafting,3,5 fast-transport-belt; 1 loader,1 fast-loader,True,False
+fast-loader-recycling,recycling,0.1875,1 fast-loader,1 fast-transport-belt; 0 loader,True,False
+fast-splitter,crafting,2,10 electronic-circuit; 10 iron-gear-wheel; 1 splitter,1 fast-splitter,False,False
+fast-splitter-recycling,recycling,0.125,1 fast-splitter,2 electronic-circuit; 2 iron-gear-wheel; 0 splitter,True,False
+fast-transport-belt,crafting,0.5,5 iron-gear-wheel; 1 transport-belt,1 fast-transport-belt,False,False
+fast-transport-belt-recycling,recycling,0.03125,1 fast-transport-belt,1 iron-gear-wheel; 0 transport-belt,True,False
+fast-underground-belt,crafting,2,40 iron-gear-wheel; 2 underground-belt,2 fast-underground-belt,False,False
+fast-underground-belt-recycling,recycling,0.0625,1 fast-underground-belt,5 iron-gear-wheel; 0 underground-belt,True,False
+firearm-magazine,crafting,1,4 iron-plate,1 firearm-magazine,False,True
+firearm-magazine-recycling,recycling,0.0625,1 firearm-magazine,1 iron-plate,True,False
+fish-breeding,organic,6,100 nutrients; 2 raw-fish; 100 water,3 raw-fish,False,False
+fission-reactor-equipment,crafting,10,50 low-density-structure; 200 processing-unit; 4 uranium-fuel-cell,1 fission-reactor-equipment,False,False
+fission-reactor-equipment-recycling,recycling,0.625,1 fission-reactor-equipment,12 low-density-structure; 50 processing-unit; 1 uranium-fuel-cell,True,False
+flamethrower,crafting,10,10 iron-gear-wheel; 5 steel-plate,1 flamethrower,False,False
+flamethrower-ammo,chemistry,6,100 crude-oil; 5 steel-plate,1 flamethrower-ammo,False,False
+flamethrower-ammo-recycling,recycling,0.375,1 flamethrower-ammo,1 flamethrower-ammo,True,False
+flamethrower-recycling,recycling,0.625,1 flamethrower,2 iron-gear-wheel; 1 steel-plate,True,False
+flamethrower-turret,crafting,20,5 engine-unit; 15 iron-gear-wheel; 10 pipe; 30 steel-plate,1 flamethrower-turret,False,False
+flamethrower-turret-recycling,recycling,1.25,1 flamethrower-turret,1 engine-unit; 3 iron-gear-wheel; 2 pipe; 7 steel-plate,True,False
+fluid-wagon,crafting,1.5,10 iron-gear-wheel; 8 pipe; 16 steel-plate; 1 storage-tank,1 fluid-wagon,False,False
+fluid-wagon-recycling,recycling,0.09375,1 fluid-wagon,2 iron-gear-wheel; 2 pipe; 4 steel-plate; 0 storage-tank,True,False
+fluoroketone,cryogenics,10,50 ammonia; 50 fluorine; 1 lithium; 1 solid-fuel,50 fluoroketone-hot,False,False
+fluoroketone-cold-barrel,crafting-with-fluid,0.2,1 barrel; 50 fluoroketone-cold,1 fluoroketone-cold-barrel,False,False
+fluoroketone-cold-barrel-recycling,recycling,0.0125,1 fluoroketone-cold-barrel,0 barrel,True,False
+fluoroketone-cooling,cryogenics,5,10 fluoroketone-hot,10 fluoroketone-cold,False,False
+fluoroketone-hot-barrel,crafting-with-fluid,0.2,1 barrel; 50 fluoroketone-hot,1 fluoroketone-hot-barrel,False,False
+fluoroketone-hot-barrel-recycling,recycling,0.0125,1 fluoroketone-hot-barrel,0 barrel,True,False
+flying-robot-frame,crafting,20,2 battery; 1 electric-engine-unit; 3 electronic-circuit; 1 steel-plate,1 flying-robot-frame,False,False
+flying-robot-frame-recycling,recycling,1.25,1 flying-robot-frame,0 battery; 0 electric-engine-unit; 0 electronic-circuit; 0 steel-plate,True,False
+foundation,crafting-with-fluid,30,4 carbon-fiber; 20 fluoroketone-cold; 4 lithium-plate; 20 stone; 4 tungsten-plate,1 foundation,False,False
+foundation-recycling,recycling,1.875,1 foundation,1 carbon-fiber; 1 lithium-plate; 5 stone; 1 tungsten-plate,True,False
+foundry,metallurgy,10,30 electronic-circuit; 20 lubricant; 20 refined-concrete; 50 steel-plate; 50 tungsten-carbide,1 foundry,False,False
+foundry-recycling,recycling,0.625,1 foundry,7 electronic-circuit; 5 refined-concrete; 12 steel-plate; 12 tungsten-carbide,True,False
+fusion-generator,cryogenics,30,50 quantum-processor; 100 superconductor; 100 tungsten-plate,1 fusion-generator,False,False
+fusion-generator-recycling,recycling,1.875,1 fusion-generator,12 quantum-processor; 25 superconductor; 25 tungsten-plate,True,False
+fusion-power-cell,cryogenics,10,100 ammonia; 1 holmium-plate; 5 lithium-plate,1 fusion-power-cell,False,False
+fusion-power-cell-recycling,recycling,0.625,1 fusion-power-cell,1 fusion-power-cell,True,False
+fusion-reactor,cryogenics,60,250 quantum-processor; 200 superconductor; 200 tungsten-plate,1 fusion-reactor,False,False
+fusion-reactor-equipment,crafting,30,100 carbon-fiber; 1 fission-reactor-equipment; 10 fusion-power-cell; 250 quantum-processor; 25 supercapacitor; 250 tungsten-plate,1 fusion-reactor-equipment,False,False
+fusion-reactor-equipment-recycling,recycling,1.875,1 fusion-reactor-equipment,25 carbon-fiber; 0 fission-reactor-equipment; 2 fusion-power-cell; 62 quantum-processor; 6 supercapacitor; 62 tungsten-plate,True,False
+fusion-reactor-recycling,recycling,3.75,1 fusion-reactor,62 quantum-processor; 50 superconductor; 50 tungsten-plate,True,False
+gate,crafting,0.5,2 electronic-circuit; 2 steel-plate; 1 stone-wall,1 gate,False,False
+gate-recycling,recycling,0.03125,1 gate,0 electronic-circuit; 0 steel-plate; 0 stone-wall,True,False
+grenade,crafting,8,10 coal; 5 iron-plate,1 grenade,False,False
+grenade-recycling,recycling,0.5,1 grenade,2 coal; 1 iron-plate,True,False
+gun-turret,crafting,8,10 copper-plate; 10 iron-gear-wheel; 20 iron-plate,1 gun-turret,False,False
+gun-turret-recycling,recycling,0.5,1 gun-turret,2 copper-plate; 2 iron-gear-wheel; 5 iron-plate,True,False
+hazard-concrete,crafting,0.25,10 concrete,10 hazard-concrete,False,False
+hazard-concrete-recycling,recycling,0.0625,1 hazard-concrete,0 iron-ore; 0 stone-brick,True,False
+heat-exchanger,crafting,3,100 copper-plate; 10 pipe; 10 steel-plate,1 heat-exchanger,False,False
+heat-exchanger-recycling,recycling,0.1875,1 heat-exchanger,25 copper-plate; 2 pipe; 2 steel-plate,True,False
+heat-interface,crafting,0.5,5 electronic-circuit; 1 heat-pipe,1 heat-interface,True,False
+heat-interface-recycling,recycling,0.03125,1 heat-interface,1 electronic-circuit; 0 heat-pipe,True,False
+heat-pipe,crafting,1,20 copper-plate; 10 steel-plate,1 heat-pipe,False,False
+heat-pipe-recycling,recycling,0.0625,1 heat-pipe,5 copper-plate; 2 steel-plate,True,False
+heating-tower,crafting,10,2 boiler; 20 concrete; 5 heat-pipe,1 heating-tower,False,False
+heating-tower-recycling,recycling,0.625,1 heating-tower,0 boiler; 5 concrete; 1 heat-pipe,True,False
+heavy-armor,crafting,8,100 copper-plate; 50 steel-plate,1 heavy-armor,False,False
+heavy-armor-recycling,recycling,0.5,1 heavy-armor,25 copper-plate; 12 steel-plate,True,False
+heavy-oil-barrel,crafting-with-fluid,0.2,1 barrel; 50 heavy-oil,1 heavy-oil-barrel,False,False
+heavy-oil-barrel-recycling,recycling,0.0125,1 heavy-oil-barrel,0 barrel,True,False
+heavy-oil-cracking,chemistry,2,40 heavy-oil; 30 water,30 light-oil,False,False
+holmium-ore-recycling,recycling,0.03125,1 holmium-ore,1 holmium-ore,True,False
+holmium-plate,crafting-with-fluid,1,20 holmium-solution,1 holmium-plate,False,False
+holmium-plate-recycling,recycling,0.0625,1 holmium-plate,1 holmium-plate,True,False
+holmium-solution,chemistry,10,2 holmium-ore; 1 stone; 10 water,100 holmium-solution,False,False
+ice-melting,chemistry,1,1 ice,20 water,False,False
+ice-platform,crafting-with-fluid,30,400 ammonia; 50 ice,1 ice-platform,False,False
+ice-platform-recycling,recycling,1.875,1 ice-platform,12 ice,True,False
+ice-recycling,recycling,0.03125,1 ice,1 ice,True,False
+infinity-cargo-wagon-recycling,recycling,0.03125,1 infinity-cargo-wagon,1 infinity-cargo-wagon,True,False
+infinity-chest,crafting,0.5,5 electronic-circuit; 1 steel-chest,1 infinity-chest,True,False
+infinity-chest-recycling,recycling,0.03125,1 infinity-chest,1 electronic-circuit; 0 steel-chest,True,False
+infinity-pipe,crafting,0.5,5 electronic-circuit; 1 pipe,1 infinity-pipe,True,False
+infinity-pipe-recycling,recycling,0.03125,1 infinity-pipe,1 electronic-circuit; 0 pipe,True,False
+inserter,crafting,0.5,1 electronic-circuit; 1 iron-gear-wheel; 1 iron-plate,1 inserter,False,False
+inserter-recycling,recycling,0.03125,1 inserter,0 electronic-circuit; 0 iron-gear-wheel; 0 iron-plate,True,False
+iron-bacteria,organic,1,6 jelly,1 iron-bacteria; 4 spoilage,False,False
+iron-bacteria-cultivation,organic,4,1 bioflux; 1 iron-bacteria,4 iron-bacteria,False,False
+iron-bacteria-recycling,recycling,0.0625,1 iron-bacteria,1 iron-bacteria,True,False
+iron-chest,crafting,0.5,8 iron-plate,1 iron-chest,False,True
+iron-chest-recycling,recycling,0.03125,1 iron-chest,2 iron-plate,True,False
+iron-gear-wheel,crafting,0.5,2 iron-plate,1 iron-gear-wheel,False,True
+iron-gear-wheel-recycling,recycling,0.03125,1 iron-gear-wheel,0 iron-plate,True,False
+iron-ore-melting,metallurgy,32,1 calcite; 50 iron-ore,500 molten-iron,False,False
+iron-ore-recycling,recycling,0.03125,1 iron-ore,1 iron-ore,True,False
+iron-plate,smelting,3.2,1 iron-ore,1 iron-plate,False,True
+iron-plate-recycling,recycling,0.2,1 iron-plate,1 iron-plate,True,False
+iron-stick,crafting,0.5,1 iron-plate,2 iron-stick,False,False
+iron-stick-recycling,recycling,0.015625,1 iron-stick,0 iron-plate,True,False
+item-unknown-recycling,recycling,0.03125,1 item-unknown,1 item-unknown,True,False
+jelly-recycling,recycling,0.03125,1 jelly,1 jelly,True,False
+jellynut-processing,organic,1,1 jellynut,4 jelly; 1 jellynut-seed,False,False
+jellynut-recycling,recycling,0.03125,1 jellynut,1 jellynut,True,False
+jellynut-seed-recycling,recycling,0.03125,1 jellynut-seed,1 jellynut-seed,True,False
+kovarex-enrichment-process,centrifuging,60,40 uranium-235; 5 uranium-238,41 uranium-235; 2 uranium-238,False,False
+lab,crafting,2,10 electronic-circuit; 10 iron-gear-wheel; 4 transport-belt,1 lab,False,False
+lab-recycling,recycling,0.125,1 lab,2 electronic-circuit; 2 iron-gear-wheel; 1 transport-belt,True,False
+land-mine,crafting,5,2 explosives; 1 steel-plate,4 land-mine,False,False
+land-mine-recycling,recycling,0.078125,1 land-mine,0 explosives; 0 steel-plate,True,False
+landfill,crafting,0.5,50 stone,1 landfill,False,False
+landfill-recycling,recycling,0.03125,1 landfill,1 landfill,True,False
+landing-pad-unloading-bay,crafting,10,1 cargo-bay; 15 electric-engine-unit; 8 processing-unit; 4 steel-chest,1 landing-pad-unloading-bay,False,False
+landing-pad-unloading-bay-recycling,recycling,0.625,1 landing-pad-unloading-bay,0 cargo-bay; 3 electric-engine-unit; 2 processing-unit; 1 steel-chest,True,False
+lane-splitter-recycling,recycling,0.03125,1 lane-splitter,1 lane-splitter,True,False
+laser-turret,crafting,20,12 battery; 20 electronic-circuit; 20 steel-plate,1 laser-turret,False,False
+laser-turret-recycling,recycling,1.25,1 laser-turret,3 battery; 5 electronic-circuit; 5 steel-plate,True,False
+light-armor,crafting,3,40 iron-plate,1 light-armor,False,True
+light-armor-recycling,recycling,0.1875,1 light-armor,10 iron-plate,True,False
+light-oil-barrel,crafting-with-fluid,0.2,1 barrel; 50 light-oil,1 light-oil-barrel,False,False
+light-oil-barrel-recycling,recycling,0.0125,1 light-oil-barrel,0 barrel,True,False
+light-oil-cracking,chemistry,2,30 light-oil; 30 water,20 petroleum-gas,False,False
+lightning-collector,electromagnetics,5,1 accumulator; 80 electrolyte; 1 lightning-rod; 8 supercapacitor,1 lightning-collector,False,False
+lightning-collector-recycling,recycling,0.3125,1 lightning-collector,0 accumulator; 0 lightning-rod; 2 supercapacitor,True,False
+lightning-rod,electromagnetics,5,12 copper-cable; 8 steel-plate; 4 stone-brick,1 lightning-rod,False,False
+lightning-rod-recycling,recycling,0.3125,1 lightning-rod,3 copper-cable; 2 steel-plate; 1 stone-brick,True,False
+linked-belt-recycling,recycling,0.03125,1 linked-belt,1 linked-belt,True,False
+linked-chest-recycling,recycling,0.03125,1 linked-chest,1 linked-chest,True,False
+lithium,chemistry,20,50 ammonia; 1 holmium-plate; 50 lithium-brine,5 lithium,False,False
+lithium-plate,smelting,6.4,1 lithium,1 lithium-plate,False,False
+lithium-plate-recycling,recycling,0.4,1 lithium-plate,1 lithium-plate,True,False
+lithium-recycling,recycling,0.25,1 lithium,1 lithium,True,False
+loader,crafting,1,5 electronic-circuit; 5 inserter; 5 iron-gear-wheel; 5 iron-plate; 5 transport-belt,1 loader,True,False
+loader-recycling,recycling,0.0625,1 loader,1 electronic-circuit; 1 inserter; 1 iron-gear-wheel; 1 iron-plate; 1 transport-belt,True,False
+locomotive,crafting,4,10 electronic-circuit; 20 engine-unit; 30 steel-plate,1 locomotive,False,False
+locomotive-recycling,recycling,0.25,1 locomotive,2 electronic-circuit; 5 engine-unit; 7 steel-plate,True,False
+logistic-robot,crafting,0.5,2 advanced-circuit; 1 flying-robot-frame,1 logistic-robot,False,False
+logistic-robot-recycling,recycling,0.03125,1 logistic-robot,0 advanced-circuit; 0 flying-robot-frame,True,False
+logistic-science-pack,crafting,6,1 inserter; 1 transport-belt,1 logistic-science-pack,False,False
+logistic-science-pack-recycling,recycling,0.375,1 logistic-science-pack,1 logistic-science-pack,True,False
+long-handed-inserter,crafting,0.5,1 inserter; 1 iron-gear-wheel; 1 iron-plate,1 long-handed-inserter,False,False
+long-handed-inserter-recycling,recycling,0.03125,1 long-handed-inserter,0 inserter; 0 iron-gear-wheel; 0 iron-plate,True,False
+low-density-structure,crafting,15,20 copper-plate; 5 plastic-bar; 2 steel-plate,1 low-density-structure,False,False
+low-density-structure-recycling,recycling,0.9375,1 low-density-structure,5 copper-plate; 1 plastic-bar; 0 steel-plate,True,False
+lubricant,chemistry,1,10 heavy-oil,10 lubricant,False,False
+lubricant-barrel,crafting-with-fluid,0.2,1 barrel; 50 lubricant,1 lubricant-barrel,False,False
+lubricant-barrel-recycling,recycling,0.0125,1 lubricant-barrel,0 barrel,True,False
+mech-armor,crafting,60,200 holmium-plate; 1 power-armor-mk2; 100 processing-unit; 50 supercapacitor; 50 superconductor,1 mech-armor,False,False
+mech-armor-recycling,recycling,3.75,1 mech-armor,50 holmium-plate; 0 power-armor-mk2; 25 processing-unit; 12 supercapacitor; 12 superconductor,True,False
+medium-electric-pole,crafting,0.5,2 copper-cable; 4 iron-stick; 2 steel-plate,1 medium-electric-pole,False,False
+medium-electric-pole-recycling,recycling,0.03125,1 medium-electric-pole,0 copper-cable; 1 iron-stick; 0 steel-plate,True,False
+metallic-asteroid-chunk-recycling,recycling,0.03125,1 metallic-asteroid-chunk,1 metallic-asteroid-chunk,True,False
+metallic-asteroid-crushing,crushing,2,1 metallic-asteroid-chunk,20 iron-ore; 1 metallic-asteroid-chunk,False,False
+metallic-asteroid-reprocessing,crushing,2,1 metallic-asteroid-chunk,1 carbonic-asteroid-chunk; 1 metallic-asteroid-chunk; 1 oxide-asteroid-chunk,False,False
+metallurgic-science-pack,metallurgy,10,200 molten-copper; 3 tungsten-carbide; 2 tungsten-plate,1 metallurgic-science-pack,False,False
+metallurgic-science-pack-recycling,recycling,0.625,1 metallurgic-science-pack,1 metallurgic-science-pack,True,False
+military-science-pack,crafting,10,1 grenade; 1 piercing-rounds-magazine; 2 stone-wall,2 military-science-pack,False,False
+military-science-pack-recycling,recycling,0.3125,1 military-science-pack,1 military-science-pack,True,False
+modular-armor,crafting,15,30 advanced-circuit; 50 steel-plate,1 modular-armor,False,False
+modular-armor-recycling,recycling,0.9375,1 modular-armor,7 advanced-circuit; 12 steel-plate,True,False
+molten-copper-from-lava,metallurgy,16,1 calcite; 500 lava,250 molten-copper; 15 stone,False,False
+molten-iron-from-lava,metallurgy,16,1 calcite; 500 lava,250 molten-iron; 10 stone,False,False
+night-vision-equipment,crafting,10,5 advanced-circuit; 10 steel-plate,1 night-vision-equipment,False,False
+night-vision-equipment-recycling,recycling,0.625,1 night-vision-equipment,1 advanced-circuit; 2 steel-plate,True,False
+nuclear-fuel,centrifuging,90,1 rocket-fuel; 1 uranium-235,1 nuclear-fuel,False,False
+nuclear-fuel-recycling,recycling,5.625,1 nuclear-fuel,0 rocket-fuel; 0 uranium-235,True,False
+nuclear-fuel-reprocessing,centrifuging,60,5 depleted-uranium-fuel-cell,3 uranium-238,False,False
+nuclear-reactor,crafting,8,500 advanced-circuit; 500 concrete; 500 copper-plate; 500 steel-plate,1 nuclear-reactor,False,False
+nuclear-reactor-recycling,recycling,0.5,1 nuclear-reactor,125 advanced-circuit; 125 concrete; 125 copper-plate; 125 steel-plate,True,False
+nutrients-from-bioflux,organic,2,5 bioflux,40 nutrients,False,False
+nutrients-from-biter-egg,organic,2,1 biter-egg,20 nutrients,False,False
+nutrients-from-fish,organic,2,1 raw-fish,20 nutrients,False,False
+nutrients-from-spoilage,organic,2,10 spoilage,1 nutrients,False,False
+nutrients-from-yumako-mash,organic,4,4 yumako-mash,6 nutrients,False,False
+nutrients-recycling,recycling,0.125,1 nutrients,2 spoilage,True,False
+offshore-pump,crafting,0.5,2 iron-gear-wheel; 3 pipe,1 offshore-pump,False,False
+offshore-pump-recycling,recycling,0.03125,1 offshore-pump,0 iron-gear-wheel; 0 pipe,True,False
+oil-refinery,crafting,8,10 electronic-circuit; 10 iron-gear-wheel; 10 pipe; 15 steel-plate; 10 stone-brick,1 oil-refinery,False,False
+oil-refinery-recycling,recycling,0.5,1 oil-refinery,2 electronic-circuit; 2 iron-gear-wheel; 2 pipe; 3 steel-plate; 2 stone-brick,True,False
+one-way-valve-recycling,recycling,0.03125,1 one-way-valve,1 one-way-valve,True,False
+overflow-valve-recycling,recycling,0.03125,1 overflow-valve,1 overflow-valve,True,False
+overgrowth-jellynut-soil,crafting-with-fluid,10,2 artificial-jellynut-soil; 10 biter-egg; 5 jellynut-seed; 50 spoilage; 100 water,1 overgrowth-jellynut-soil,False,False
+overgrowth-jellynut-soil-recycling,recycling,0.625,1 overgrowth-jellynut-soil,0 artificial-jellynut-soil; 2 biter-egg; 1 jellynut-seed; 12 spoilage,True,False
+overgrowth-yumako-soil,crafting-with-fluid,10,2 artificial-yumako-soil; 10 biter-egg; 50 spoilage; 100 water; 5 yumako-seed,1 overgrowth-yumako-soil,False,False
+overgrowth-yumako-soil-recycling,recycling,0.625,1 overgrowth-yumako-soil,0 artificial-yumako-soil; 2 biter-egg; 12 spoilage; 1 yumako-seed,True,False
+oxide-asteroid-chunk-recycling,recycling,0.03125,1 oxide-asteroid-chunk,1 oxide-asteroid-chunk,True,False
+oxide-asteroid-crushing,crushing,2,1 oxide-asteroid-chunk,5 ice; 1 oxide-asteroid-chunk,False,False
+oxide-asteroid-reprocessing,crushing,1,1 oxide-asteroid-chunk,1 carbonic-asteroid-chunk; 1 metallic-asteroid-chunk; 1 oxide-asteroid-chunk,False,False
+passive-provider-chest,crafting,0.5,1 advanced-circuit; 3 electronic-circuit; 1 steel-chest,1 passive-provider-chest,False,False
+passive-provider-chest-recycling,recycling,0.03125,1 passive-provider-chest,0 advanced-circuit; 0 electronic-circuit; 0 steel-chest,True,False
+pentapod-egg,organic,15,30 nutrients; 1 pentapod-egg; 60 water,2 pentapod-egg,False,False
+pentapod-egg-recycling,recycling,0.46875,1 pentapod-egg,1 pentapod-egg,True,False
+personal-laser-defense-equipment,crafting,10,5 laser-turret; 5 low-density-structure; 20 processing-unit,1 personal-laser-defense-equipment,False,False
+personal-laser-defense-equipment-recycling,recycling,0.625,1 personal-laser-defense-equipment,1 laser-turret; 1 low-density-structure; 5 processing-unit,True,False
+personal-roboport-equipment,crafting,10,10 advanced-circuit; 45 battery; 40 iron-gear-wheel; 20 steel-plate,1 personal-roboport-equipment,False,False
+personal-roboport-equipment-recycling,recycling,0.625,1 personal-roboport-equipment,2 advanced-circuit; 11 battery; 10 iron-gear-wheel; 5 steel-plate,True,False
+personal-roboport-mk2-equipment,crafting,20,5 personal-roboport-equipment; 50 processing-unit; 50 superconductor,1 personal-roboport-mk2-equipment,False,False
+personal-roboport-mk2-equipment-recycling,recycling,1.25,1 personal-roboport-mk2-equipment,1 personal-roboport-equipment; 12 processing-unit; 12 superconductor,True,False
+petroleum-gas-barrel,crafting-with-fluid,0.2,1 barrel; 50 petroleum-gas,1 petroleum-gas-barrel,False,False
+petroleum-gas-barrel-recycling,recycling,0.0125,1 petroleum-gas-barrel,0 barrel,True,False
+piercing-rounds-magazine,crafting,6,2 copper-plate; 2 firearm-magazine; 1 steel-plate,2 piercing-rounds-magazine,False,False
+piercing-rounds-magazine-recycling,recycling,0.1875,1 piercing-rounds-magazine,0 copper-plate; 0 firearm-magazine; 0 steel-plate,True,False
+piercing-shotgun-shell,crafting,8,2 copper-plate; 2 shotgun-shell; 1 steel-plate,2 piercing-shotgun-shell,False,False
+piercing-shotgun-shell-recycling,recycling,0.25,1 piercing-shotgun-shell,0 copper-plate; 0 shotgun-shell; 0 steel-plate,True,False
+pipe,crafting,0.5,1 iron-plate,1 pipe,False,False
+pipe-recycling,recycling,0.03125,1 pipe,0 iron-plate,True,False
+pipe-to-ground,crafting,0.5,5 iron-plate; 10 pipe,2 pipe-to-ground,False,False
+pipe-to-ground-recycling,recycling,0.015625,1 pipe-to-ground,0 iron-plate; 1 pipe,True,False
+pistol,crafting,5,5 copper-plate; 5 iron-plate,1 pistol,True,False
+pistol-recycling,recycling,0.3125,1 pistol,1 pistol,True,False
+plastic-bar,chemistry,1,1 coal; 20 petroleum-gas,2 plastic-bar,False,False
+plastic-bar-recycling,recycling,0.03125,1 plastic-bar,1 plastic-bar,True,False
+poison-capsule,crafting,8,10 coal; 3 electronic-circuit; 3 steel-plate,1 poison-capsule,False,False
+poison-capsule-recycling,recycling,0.5,1 poison-capsule,2 coal; 0 electronic-circuit; 0 steel-plate,True,False
+power-armor,crafting,20,20 electric-engine-unit; 40 processing-unit; 40 steel-plate,1 power-armor,False,False
+power-armor-mk2,crafting,25,100 efficiency-module; 40 electric-engine-unit; 30 low-density-structure; 60 processing-unit; 100 speed-module,1 power-armor-mk2,False,False
+power-armor-mk2-recycling,recycling,1.5625,1 power-armor-mk2,25 efficiency-module; 10 electric-engine-unit; 7 low-density-structure; 15 processing-unit; 25 speed-module,True,False
+power-armor-recycling,recycling,1.25,1 power-armor,5 electric-engine-unit; 10 processing-unit; 10 steel-plate,True,False
+power-switch,crafting,2,5 copper-cable; 2 electronic-circuit; 5 iron-plate,1 power-switch,False,False
+power-switch-recycling,recycling,0.125,1 power-switch,1 copper-cable; 0 electronic-circuit; 1 iron-plate,True,False
+processing-unit,crafting-with-fluid,10,2 advanced-circuit; 20 electronic-circuit; 5 sulfuric-acid,1 processing-unit,False,False
+processing-unit-recycling,recycling,0.625,1 processing-unit,0 advanced-circuit; 5 electronic-circuit,True,False
+production-science-pack,crafting,21,1 electric-furnace; 1 productivity-module; 30 rail,3 production-science-pack,False,False
+production-science-pack-recycling,recycling,0.4375,1 production-science-pack,1 production-science-pack,True,False
+productivity-module,crafting,15,5 advanced-circuit; 5 electronic-circuit,1 productivity-module,False,False
+productivity-module-2,crafting,30,5 advanced-circuit; 5 processing-unit; 4 productivity-module,1 productivity-module-2,False,False
+productivity-module-2-recycling,recycling,1.875,1 productivity-module-2,1 advanced-circuit; 1 processing-unit; 1 productivity-module,True,False
+productivity-module-3,crafting,60,5 advanced-circuit; 1 biter-egg; 5 processing-unit; 4 productivity-module-2,1 productivity-module-3,False,False
+productivity-module-3-recycling,recycling,3.75,1 productivity-module-3,1 advanced-circuit; 0 biter-egg; 1 processing-unit; 1 productivity-module-2,True,False
+productivity-module-recycling,recycling,0.9375,1 productivity-module,1 advanced-circuit; 1 electronic-circuit,True,False
+programmable-speaker,crafting,2,5 copper-cable; 4 electronic-circuit; 3 iron-plate; 4 iron-stick,1 programmable-speaker,False,False
+programmable-speaker-recycling,recycling,0.125,1 programmable-speaker,1 copper-cable; 1 electronic-circuit; 0 iron-plate; 1 iron-stick,True,False
+promethium-asteroid-chunk-recycling,recycling,0.03125,1 promethium-asteroid-chunk,1 promethium-asteroid-chunk,True,False
+promethium-science-pack,cryogenics,5,10 biter-egg; 25 promethium-asteroid-chunk; 1 quantum-processor,10 promethium-science-pack,False,False
+promethium-science-pack-recycling,recycling,0.03125,1 promethium-science-pack,1 promethium-science-pack,True,False
+proxy-container-recycling,recycling,0.03125,1 proxy-container,1 proxy-container,True,False
+pump,crafting,2,1 engine-unit; 1 pipe; 1 steel-plate,1 pump,False,False
+pump-recycling,recycling,0.125,1 pump,0 engine-unit; 0 pipe; 0 steel-plate,True,False
+pumpjack,crafting,5,5 electronic-circuit; 10 iron-gear-wheel; 10 pipe; 5 steel-plate,1 pumpjack,False,False
+pumpjack-recycling,recycling,0.3125,1 pumpjack,1 electronic-circuit; 2 iron-gear-wheel; 2 pipe; 1 steel-plate,True,False
+quality-module,crafting,15,5 advanced-circuit; 5 electronic-circuit,1 quality-module,False,False
+quality-module-2,crafting,30,5 advanced-circuit; 5 processing-unit; 4 quality-module,1 quality-module-2,False,False
+quality-module-2-recycling,recycling,1.875,1 quality-module-2,1 advanced-circuit; 1 processing-unit; 1 quality-module,True,False
+quality-module-3,crafting,60,5 advanced-circuit; 5 processing-unit; 4 quality-module-2; 1 superconductor,1 quality-module-3,False,False
+quality-module-3-recycling,recycling,3.75,1 quality-module-3,1 advanced-circuit; 1 processing-unit; 1 quality-module-2; 0 superconductor,True,False
+quality-module-recycling,recycling,0.9375,1 quality-module,1 advanced-circuit; 1 electronic-circuit,True,False
+quantum-processor,electromagnetics,30,1 carbon-fiber; 10 fluoroketone-cold; 2 lithium-plate; 1 processing-unit; 1 superconductor; 1 tungsten-carbide,5 fluoroketone-hot; 1 quantum-processor,False,False
+quantum-processor-recycling,recycling,1.875,1 quantum-processor,0 carbon-fiber; 0 lithium-plate; 0 processing-unit; 0 superconductor; 0 tungsten-carbide,True,False
+radar,crafting,0.5,5 electronic-circuit; 5 iron-gear-wheel; 10 iron-plate,1 radar,False,False
+radar-recycling,recycling,0.03125,1 radar,1 electronic-circuit; 1 iron-gear-wheel; 2 iron-plate,True,False
+rail,crafting,0.5,1 iron-stick; 1 steel-plate; 1 stone,2 rail,False,False
+rail-chain-signal,crafting,0.5,1 electronic-circuit; 5 iron-plate,1 rail-chain-signal,False,False
+rail-chain-signal-recycling,recycling,0.03125,1 rail-chain-signal,0 electronic-circuit; 1 iron-plate,True,False
+rail-ramp,crafting,0.5,8 rail; 100 refined-concrete; 10 steel-plate,1 rail-ramp,False,False
+rail-ramp-recycling,recycling,0.03125,1 rail-ramp,2 rail; 25 refined-concrete; 2 steel-plate,True,False
+rail-recycling,recycling,0.015625,1 rail,0 iron-stick; 0 steel-plate; 0 stone,True,False
+rail-signal,crafting,0.5,1 electronic-circuit; 5 iron-plate,1 rail-signal,False,False
+rail-signal-recycling,recycling,0.03125,1 rail-signal,0 electronic-circuit; 1 iron-plate,True,False
+rail-support,crafting,0.5,20 refined-concrete; 10 steel-plate,1 rail-support,False,False
+rail-support-recycling,recycling,0.03125,1 rail-support,5 refined-concrete; 2 steel-plate,True,False
+railgun,cryogenics,10,10 fluoroketone-cold; 20 quantum-processor; 10 superconductor; 10 tungsten-plate,1 railgun,False,False
+railgun-ammo,crafting,25,10 copper-cable; 2 explosives; 5 steel-plate,1 railgun-ammo,False,False
+railgun-ammo-recycling,recycling,1.5625,1 railgun-ammo,2 copper-cable; 0 explosives; 1 steel-plate,True,False
+railgun-recycling,recycling,0.625,1 railgun,5 quantum-processor; 2 superconductor; 2 tungsten-plate,True,False
+railgun-turret,cryogenics,10,20 carbon-fiber; 100 fluoroketone-cold; 100 quantum-processor; 50 superconductor; 30 tungsten-plate,1 railgun-turret,False,False
+railgun-turret-recycling,recycling,0.625,1 railgun-turret,5 carbon-fiber; 25 quantum-processor; 12 superconductor; 7 tungsten-plate,True,False
+raw-fish-recycling,recycling,0.03125,1 raw-fish,1 raw-fish,True,False
+recycler,crafting,3,20 concrete; 40 iron-gear-wheel; 6 processing-unit; 20 steel-plate,1 recycler,False,False
+recycler-recycling,recycling,0.1875,1 recycler,5 concrete; 10 iron-gear-wheel; 1 processing-unit; 5 steel-plate,True,False
+refined-concrete,crafting-with-fluid,15,20 concrete; 8 iron-stick; 1 steel-plate; 100 water,10 refined-concrete,False,False
+refined-concrete-recycling,recycling,0.09375,1 refined-concrete,0 concrete; 0 iron-stick; 0 steel-plate,True,False
+refined-hazard-concrete,crafting,0.25,10 refined-concrete,10 refined-hazard-concrete,False,False
+refined-hazard-concrete-recycling,recycling,0.09375,1 refined-hazard-concrete,0 concrete; 0 iron-stick; 0 steel-plate,True,False
+repair-pack,crafting,0.5,2 electronic-circuit; 2 iron-gear-wheel,1 repair-pack,False,False
+repair-pack-recycling,recycling,0.03125,1 repair-pack,0 electronic-circuit; 0 iron-gear-wheel,True,False
+requester-chest,crafting,0.5,1 advanced-circuit; 3 electronic-circuit; 1 steel-chest,1 requester-chest,False,False
+requester-chest-recycling,recycling,0.03125,1 requester-chest,0 advanced-circuit; 0 electronic-circuit; 0 steel-chest,True,False
+roboport,crafting,5,45 advanced-circuit; 45 iron-gear-wheel; 45 steel-plate,1 roboport,False,False
+roboport-recycling,recycling,0.3125,1 roboport,11 advanced-circuit; 11 iron-gear-wheel; 11 steel-plate,True,False
+rocket,crafting,4,1 explosives; 2 iron-plate,1 rocket,False,False
+rocket-fuel,crafting-with-fluid,15,10 light-oil; 10 solid-fuel,1 rocket-fuel,False,False
+rocket-fuel-from-jelly,organic,10,2 bioflux; 30 jelly; 30 water,1 rocket-fuel,False,False
+rocket-fuel-recycling,recycling,0.9375,1 rocket-fuel,2 solid-fuel,True,False
+rocket-launcher,crafting,10,5 electronic-circuit; 5 iron-gear-wheel; 5 iron-plate,1 rocket-launcher,False,False
+rocket-launcher-recycling,recycling,0.625,1 rocket-launcher,1 electronic-circuit; 1 iron-gear-wheel; 1 iron-plate,True,False
+rocket-part,rocket-building,3,1 low-density-structure; 1 processing-unit; 1 rocket-fuel,1 rocket-part,False,False
+rocket-recycling,recycling,0.25,1 rocket,0 explosives; 0 iron-plate,True,False
+rocket-silo,crafting,30,1000 concrete; 200 electric-engine-unit; 100 pipe; 200 processing-unit; 1000 steel-plate,1 rocket-silo,False,False
+rocket-silo-recycling,recycling,1.875,1 rocket-silo,250 concrete; 50 electric-engine-unit; 25 pipe; 50 processing-unit; 250 steel-plate,True,False
+rocket-turret,crafting,10,20 carbon-fiber; 20 iron-gear-wheel; 4 processing-unit; 4 rocket-launcher; 20 steel-plate,1 rocket-turret,False,False
+rocket-turret-recycling,recycling,0.625,1 rocket-turret,5 carbon-fiber; 5 iron-gear-wheel; 1 processing-unit; 1 rocket-launcher; 5 steel-plate,True,False
+science-recycling,recycling,0.03125,1 science,1 science,True,False
+scrap-recycling,recycling,0.2,1 scrap,1 advanced-circuit; 1 battery; 1 concrete; 1 copper-cable; 1 holmium-ore; 1 ice; 1 iron-gear-wheel; 1 low-density-structure; 1 processing-unit; 1 solid-fuel; 1 steel-plate; 1 stone,False,False
+selection-tool-recycling,recycling,0.03125,1 selection-tool,1 selection-tool,True,False
+selector-combinator,crafting,0.5,2 advanced-circuit; 5 decider-combinator,1 selector-combinator,False,False
+selector-combinator-recycling,recycling,0.03125,1 selector-combinator,0 advanced-circuit; 1 decider-combinator,True,False
+shotgun,crafting,10,10 copper-plate; 5 iron-gear-wheel; 15 iron-plate; 5 wood,1 shotgun,False,False
+shotgun-recycling,recycling,0.625,1 shotgun,2 copper-plate; 1 iron-gear-wheel; 3 iron-plate; 1 wood,True,False
+shotgun-shell,crafting,3,2 copper-plate; 2 iron-plate,1 shotgun-shell,False,False
+shotgun-shell-recycling,recycling,0.1875,1 shotgun-shell,0 copper-plate; 0 iron-plate,True,False
+simple-coal-liquefaction,oil-processing,5,2 calcite; 10 coal; 25 sulfuric-acid,50 heavy-oil,False,False
+simple-entity-with-force-recycling,recycling,0.03125,1 simple-entity-with-force,1 simple-entity-with-force,True,False
+simple-entity-with-owner-recycling,recycling,0.03125,1 simple-entity-with-owner,1 simple-entity-with-owner,True,False
+slowdown-capsule,crafting,8,5 coal; 2 electronic-circuit; 2 steel-plate,1 slowdown-capsule,False,False
+slowdown-capsule-recycling,recycling,0.5,1 slowdown-capsule,1 coal; 0 electronic-circuit; 0 steel-plate,True,False
+small-electric-pole,crafting,0.5,2 copper-cable; 1 wood,2 small-electric-pole,False,False
+small-electric-pole-recycling,recycling,0.015625,1 small-electric-pole,0 copper-cable; 0 wood,True,False
+small-lamp,crafting,0.5,3 copper-cable; 1 electronic-circuit; 1 iron-plate,1 small-lamp,False,False
+small-lamp-recycling,recycling,0.03125,1 small-lamp,0 copper-cable; 0 electronic-circuit; 0 iron-plate,True,False
+solar-panel,crafting,10,5 copper-plate; 15 electronic-circuit; 5 steel-plate,1 solar-panel,False,False
+solar-panel-equipment,crafting,10,2 advanced-circuit; 1 solar-panel; 5 steel-plate,1 solar-panel-equipment,False,False
+solar-panel-equipment-recycling,recycling,0.625,1 solar-panel-equipment,0 advanced-circuit; 0 solar-panel; 1 steel-plate,True,False
+solar-panel-recycling,recycling,0.625,1 solar-panel,1 copper-plate; 3 electronic-circuit; 1 steel-plate,True,False
+solid-fuel-from-ammonia,chemistry,0.5,15 ammonia; 6 crude-oil,1 solid-fuel,False,False
+solid-fuel-from-heavy-oil,chemistry,1,20 heavy-oil,1 solid-fuel,False,False
+solid-fuel-from-light-oil,chemistry,1,10 light-oil,1 solid-fuel,False,False
+solid-fuel-from-petroleum-gas,chemistry,1,20 petroleum-gas,1 solid-fuel,False,False
+solid-fuel-recycling,recycling,0.03125,1 solid-fuel,1 solid-fuel,True,False
+space-platform-foundation,crafting,10,20 copper-cable; 20 steel-plate,1 space-platform-foundation,False,False
+space-platform-foundation-recycling,recycling,0.625,1 space-platform-foundation,5 copper-cable; 5 steel-plate,True,False
+space-platform-hub-recycling,recycling,0.03125,1 space-platform-hub,1 space-platform-hub,True,False
+space-platform-starter-pack,crafting,60,20 processing-unit; 60 space-platform-foundation; 20 steel-plate,1 space-platform-starter-pack,False,False
+space-platform-starter-pack-recycling,recycling,3.75,1 space-platform-starter-pack,5 processing-unit; 15 space-platform-foundation; 5 steel-plate,True,False
+space-science-pack,crafting,15,1 carbon; 1 ice; 2 iron-plate,5 space-science-pack,False,False
+space-science-pack-recycling,recycling,0.1875,1 space-science-pack,1 space-science-pack,True,False
+speed-module,crafting,15,5 advanced-circuit; 5 electronic-circuit,1 speed-module,False,False
+speed-module-2,crafting,30,5 advanced-circuit; 5 processing-unit; 4 speed-module,1 speed-module-2,False,False
+speed-module-2-recycling,recycling,1.875,1 speed-module-2,1 advanced-circuit; 1 processing-unit; 1 speed-module,True,False
+speed-module-3,crafting,60,5 advanced-circuit; 5 processing-unit; 4 speed-module-2; 1 tungsten-carbide,1 speed-module-3,False,False
+speed-module-3-recycling,recycling,3.75,1 speed-module-3,1 advanced-circuit; 1 processing-unit; 1 speed-module-2; 0 tungsten-carbide,True,False
+speed-module-recycling,recycling,0.9375,1 speed-module,1 advanced-circuit; 1 electronic-circuit,True,False
+spidertron,crafting,10,4 exoskeleton-equipment; 2 fission-reactor-equipment; 2 radar; 1 raw-fish; 1 rocket-turret,1 spidertron,False,False
+spidertron-recycling,recycling,0.625,1 spidertron,1 exoskeleton-equipment; 0 fission-reactor-equipment; 0 radar; 0 raw-fish; 0 rocket-turret,True,False
+splitter,crafting,1,5 electronic-circuit; 5 iron-plate; 4 transport-belt,1 splitter,False,False
+splitter-recycling,recycling,0.0625,1 splitter,1 electronic-circuit; 1 iron-plate; 1 transport-belt,True,False
+spoilage-recycling,recycling,0.03125,1 spoilage,1 spoilage,True,False
+stack-inserter,crafting,0.5,1 bulk-inserter; 2 carbon-fiber; 10 jelly; 1 processing-unit,1 stack-inserter,False,False
+stack-inserter-recycling,recycling,0.03125,1 stack-inserter,0 bulk-inserter; 0 carbon-fiber; 2 jelly; 0 processing-unit,True,False
+steam-condensation,chemistry,1,1000 steam,90 water,False,False
+steam-engine,crafting,0.5,8 iron-gear-wheel; 10 iron-plate; 5 pipe,1 steam-engine,False,False
+steam-engine-recycling,recycling,0.03125,1 steam-engine,2 iron-gear-wheel; 2 iron-plate; 1 pipe,True,False
+steam-turbine,crafting,3,50 copper-plate; 50 iron-gear-wheel; 20 pipe,1 steam-turbine,False,False
+steam-turbine-recycling,recycling,0.1875,1 steam-turbine,12 copper-plate; 12 iron-gear-wheel; 5 pipe,True,False
+steel-chest,crafting,0.5,8 steel-plate,1 steel-chest,False,False
+steel-chest-recycling,recycling,0.03125,1 steel-chest,2 steel-plate,True,False
+steel-furnace,crafting,3,6 steel-plate; 10 stone-brick,1 steel-furnace,False,False
+steel-furnace-recycling,recycling,0.1875,1 steel-furnace,1 steel-plate; 2 stone-brick,True,False
+steel-plate,smelting,16,5 iron-plate,1 steel-plate,False,False
+steel-plate-recycling,recycling,1,1 steel-plate,1 steel-plate,True,False
+stone-brick,smelting,3.2,2 stone,1 stone-brick,False,True
+stone-brick-recycling,recycling,0.2,1 stone-brick,1 stone-brick,True,False
+stone-furnace,crafting,0.5,5 stone,1 stone-furnace,False,True
+stone-furnace-recycling,recycling,0.03125,1 stone-furnace,1 stone,True,False
+stone-recycling,recycling,0.03125,1 stone,1 stone,True,False
+stone-wall,crafting,0.5,5 stone-brick,1 stone-wall,False,False
+stone-wall-recycling,recycling,0.03125,1 stone-wall,1 stone-brick,True,False
+storage-chest,crafting,0.5,1 advanced-circuit; 3 electronic-circuit; 1 steel-chest,1 storage-chest,False,False
+storage-chest-recycling,recycling,0.03125,1 storage-chest,0 advanced-circuit; 0 electronic-circuit; 0 steel-chest,True,False
+storage-tank,crafting,3,20 iron-plate; 5 steel-plate,1 storage-tank,False,False
+storage-tank-recycling,recycling,0.1875,1 storage-tank,5 iron-plate; 1 steel-plate,True,False
+submachine-gun,crafting,10,5 copper-plate; 10 iron-gear-wheel; 10 iron-plate,1 submachine-gun,False,False
+submachine-gun-recycling,recycling,0.625,1 submachine-gun,1 copper-plate; 2 iron-gear-wheel; 2 iron-plate,True,False
+substation,crafting,0.5,5 advanced-circuit; 6 copper-cable; 10 steel-plate,1 substation,False,False
+substation-recycling,recycling,0.03125,1 substation,1 advanced-circuit; 1 copper-cable; 2 steel-plate,True,False
+sulfur,chemistry,1,30 petroleum-gas; 30 water,2 sulfur,False,False
+sulfur-recycling,recycling,0.03125,1 sulfur,1 sulfur,True,False
+sulfuric-acid,chemistry,1,1 iron-plate; 5 sulfur; 100 water,50 sulfuric-acid,False,False
+sulfuric-acid-barrel,crafting-with-fluid,0.2,1 barrel; 50 sulfuric-acid,1 sulfuric-acid-barrel,False,False
+sulfuric-acid-barrel-recycling,recycling,0.0125,1 sulfuric-acid-barrel,0 barrel,True,False
+supercapacitor,electromagnetics,10,1 battery; 10 electrolyte; 4 electronic-circuit; 2 holmium-plate; 2 superconductor,1 supercapacitor,False,False
+supercapacitor-recycling,recycling,0.625,1 supercapacitor,0 battery; 1 electronic-circuit; 0 holmium-plate; 0 superconductor,True,False
+superconductor,electromagnetics,5,1 copper-plate; 1 holmium-plate; 5 light-oil; 1 plastic-bar,2 superconductor,False,False
+superconductor-recycling,recycling,0.15625,1 superconductor,1 superconductor,True,False
+tank,crafting,5,10 advanced-circuit; 32 engine-unit; 15 iron-gear-wheel; 50 steel-plate,1 tank,False,False
+tank-recycling,recycling,0.3125,1 tank,2 advanced-circuit; 8 engine-unit; 3 iron-gear-wheel; 12 steel-plate,True,False
+tesla-ammo,electromagnetics,30,10 electrolyte; 1 plastic-bar; 1 supercapacitor,1 tesla-ammo,False,False
+tesla-ammo-recycling,recycling,1.875,1 tesla-ammo,0 plastic-bar; 0 supercapacitor,True,False
+tesla-turret,electromagnetics,30,500 electrolyte; 10 processing-unit; 10 supercapacitor; 50 superconductor; 1 teslagun,1 tesla-turret,False,False
+tesla-turret-recycling,recycling,1.875,1 tesla-turret,2 processing-unit; 2 supercapacitor; 12 superconductor; 0 teslagun,True,False
+teslagun,electromagnetics,30,100 electrolyte; 10 holmium-plate; 30 plastic-bar; 10 superconductor,1 teslagun,False,False
+teslagun-recycling,recycling,1.875,1 teslagun,2 holmium-plate; 7 plastic-bar; 2 superconductor,True,False
+thruster,crafting,10,5 electric-engine-unit; 10 processing-unit; 10 steel-plate,1 thruster,False,False
+thruster-fuel,chemistry,2,2 carbon; 10 water,75 thruster-fuel,False,False
+thruster-oxidizer,chemistry,2,2 iron-ore; 10 water,75 thruster-oxidizer,False,False
+thruster-recycling,recycling,0.625,1 thruster,1 electric-engine-unit; 2 processing-unit; 2 steel-plate,True,False
+toolbelt-equipment,crafting,10,3 advanced-circuit; 10 carbon-fiber,1 toolbelt-equipment,False,False
+toolbelt-equipment-recycling,recycling,0.625,1 toolbelt-equipment,0 advanced-circuit; 2 carbon-fiber,True,False
+top-up-valve-recycling,recycling,0.03125,1 top-up-valve,1 top-up-valve,True,False
+train-stop,crafting,0.5,5 electronic-circuit; 6 iron-plate; 6 iron-stick; 3 steel-plate,1 train-stop,False,False
+train-stop-recycling,recycling,0.03125,1 train-stop,1 electronic-circuit; 1 iron-plate; 1 iron-stick; 0 steel-plate,True,False
+transport-belt,crafting,0.5,1 iron-gear-wheel; 1 iron-plate,2 transport-belt,False,True
+transport-belt-recycling,recycling,0.015625,1 transport-belt,0 iron-gear-wheel; 0 iron-plate,True,False
+tree-seed,organic,2,2 wood,1 tree-seed,False,False
+tree-seed-recycling,recycling,0.125,1 tree-seed,1 tree-seed,True,False
+tungsten-carbide,crafting-with-fluid,1,1 carbon; 10 sulfuric-acid; 2 tungsten-ore,1 tungsten-carbide,False,False
+tungsten-carbide-recycling,recycling,0.0625,1 tungsten-carbide,1 tungsten-carbide,True,False
+tungsten-ore-recycling,recycling,0.03125,1 tungsten-ore,1 tungsten-ore,True,False
+tungsten-plate,metallurgy,10,10 molten-iron; 4 tungsten-ore,1 tungsten-plate,False,False
+tungsten-plate-recycling,recycling,0.625,1 tungsten-plate,1 tungsten-plate,True,False
+turbo-loader,crafting,20,1 express-loader; 5 turbo-transport-belt,1 turbo-loader,True,False
+turbo-loader-recycling,recycling,1.25,1 turbo-loader,0 express-loader; 1 turbo-transport-belt,True,False
+turbo-splitter,metallurgy,2,1 express-splitter; 80 lubricant; 2 processing-unit; 15 tungsten-plate,1 turbo-splitter,False,False
+turbo-splitter-recycling,recycling,0.125,1 turbo-splitter,0 express-splitter; 0 processing-unit; 3 tungsten-plate,True,False
+turbo-transport-belt,metallurgy,0.5,1 express-transport-belt; 20 lubricant; 5 tungsten-plate,1 turbo-transport-belt,False,False
+turbo-transport-belt-recycling,recycling,0.03125,1 turbo-transport-belt,0 express-transport-belt; 1 tungsten-plate,True,False
+turbo-underground-belt,metallurgy,2,2 express-underground-belt; 40 lubricant; 40 tungsten-plate,2 turbo-underground-belt,False,False
+turbo-underground-belt-recycling,recycling,0.0625,1 turbo-underground-belt,0 express-underground-belt; 5 tungsten-plate,True,False
+underground-belt,crafting,1,10 iron-plate; 5 transport-belt,2 underground-belt,False,False
+underground-belt-recycling,recycling,0.03125,1 underground-belt,1 iron-plate; 0 transport-belt,True,False
+upgrade-planner-recycling,recycling,0.03125,1 upgrade-planner,1 upgrade-planner,True,False
+uranium-235-recycling,recycling,0.03125,1 uranium-235,1 uranium-235,True,False
+uranium-238-recycling,recycling,0.03125,1 uranium-238,1 uranium-238,True,False
+uranium-cannon-shell,crafting,12,1 cannon-shell; 1 uranium-238,1 uranium-cannon-shell,False,False
+uranium-cannon-shell-recycling,recycling,0.75,1 uranium-cannon-shell,0 cannon-shell; 0 uranium-238,True,False
+uranium-fuel-cell,crafting,10,10 iron-plate; 1 uranium-235; 19 uranium-238,10 uranium-fuel-cell,False,False
+uranium-fuel-cell-recycling,recycling,0.0625,1 uranium-fuel-cell,1 uranium-fuel-cell,True,False
+uranium-ore-recycling,recycling,0.03125,1 uranium-ore,1 uranium-ore,True,False
+uranium-processing,centrifuging,12,10 uranium-ore,1 uranium-235; 1 uranium-238,False,False
+uranium-rounds-magazine,crafting,10,1 piercing-rounds-magazine; 1 uranium-238,1 uranium-rounds-magazine,False,False
+uranium-rounds-magazine-recycling,recycling,0.625,1 uranium-rounds-magazine,0 piercing-rounds-magazine; 0 uranium-238,True,False
+utility-science-pack,crafting,21,1 flying-robot-frame; 3 low-density-structure; 2 processing-unit,3 utility-science-pack,False,False
+utility-science-pack-recycling,recycling,0.4375,1 utility-science-pack,1 utility-science-pack,True,False
+water-barrel,crafting-with-fluid,0.2,1 barrel; 50 water,1 water-barrel,False,False
+water-barrel-recycling,recycling,0.0125,1 water-barrel,0 barrel,True,False
+wood-recycling,recycling,0.03125,1 wood,1 wood,True,False
+wooden-chest,crafting,0.5,2 wood,1 wooden-chest,False,True
+wooden-chest-recycling,recycling,0.03125,1 wooden-chest,0 wood,True,False
+yumako-mash-recycling,recycling,0.03125,1 yumako-mash,1 yumako-mash,True,False
+yumako-processing,organic,1,1 yumako,2 yumako-mash; 1 yumako-seed,False,False
+yumako-recycling,recycling,0.03125,1 yumako,1 yumako,True,False
+yumako-seed-recycling,recycling,0.03125,1 yumako-seed,1 yumako-seed,True,False
