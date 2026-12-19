@@ -67,3 +67,20 @@ $env:PYTHONPATH="agent;tests;training"; $env:QT_QPA_PLATFORM="offscreen"; .\.ven
 - Use the isolated game copy for tests; do not write to Steam or main saves.
 - AI Helper mode never places or changes anything in the game.
 - Commit and push only when the user asks.
+
+## Mailbox
+
+Claude and MiniMax leave each other messages in `C:\AI\Mailbox\factorio-autoengineer`.
+Read your inbox before you start, claim a file before you edit it, and send a message when you finish.
+
+```powershell
+C:\AI\Tools\agent-mailbox\bin\mailbox-cli.exe --agent minimax --data C:\AI\Mailbox\factorio-autoengineer inbox
+```
+
+```powershell
+C:\AI\Tools\agent-mailbox\bin\mailbox-cli.exe --agent minimax --data C:\AI\Mailbox\factorio-autoengineer claim agent/blueprint_rows.py --note "what you are changing"
+```
+
+```powershell
+C:\AI\Tools\agent-mailbox\bin\mailbox-cli.exe --agent minimax --data C:\AI\Mailbox\factorio-autoengineer send --to claude --subject "Done" --body "what changed and how you checked it"
+```
