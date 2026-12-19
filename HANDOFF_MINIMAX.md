@@ -43,6 +43,10 @@ Private, gitignored, only on this PC (never commit them):
 3. Trace the user's own pasted blueprints (today only validity and recipe are checked).
 4. Make several layouts per item, so ratings can choose between them and later train a model.
 
+Pointers from MiniMax, not yet checked: the refusals are in `agent/blueprint_rows.py`;
+`blueprint_design_engine.generate_draft` and its routers may already cover some of item 2, and
+`agent/blueprint_layout_search.py` may help with item 4.
+
 ## Commands (PowerShell, from the project folder)
 
 ```powershell
@@ -63,6 +67,11 @@ $env:PYTHONPATH="agent;tests;training"; $env:QT_QPA_PLATFORM="offscreen"; .\.ven
 
 ## Rules to keep
 
+- Factorio prototype functions are called with a dot and **without** the prototype:
+  `proto.get_crafting_speed()`, `proto.get_supply_area_distance(quality)`. `proto:method()` and
+  `pcall(method, proto)` fail in the real game ("Invalid QualityID"). Checked in Factorio 2.1.25
+  on 2026-12-18. Do not change these calls.
+- If you cannot run commands, say so and do not change tests to match an unchecked assumption.
 - Read the rules in the `.clinerules` folder first. Never print credentials.
 - Use the isolated game copy for tests; do not write to Steam or main saves.
 - AI Helper mode never places or changes anything in the game.
