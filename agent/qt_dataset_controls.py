@@ -12,6 +12,7 @@ qtw = import_module("PySide6.QtWidgets")
 qtc = import_module("PySide6.QtCore")
 
 SCRIPT = Path(__file__).with_name("blueprint_dataset.py")
+ARENA = Path(__file__).with_name("blueprint_arena.py")
 QUIETLY = Path(__file__).with_name("low_priority.py")
 
 
@@ -19,6 +20,11 @@ def dataset_command(modules: bool) -> list[str]:
     """The watcher that builds every layout and tests it in the spare game."""
     command = [sys.executable, "-u", str(QUIETLY), str(SCRIPT), "--watch", "--test"]
     return command + ["--modules"] if modules else command
+
+
+def arena_command(_modules: bool = False) -> list[str]:
+    """Let the local AI design blueprints, measured in the spare game."""
+    return [sys.executable, "-u", str(QUIETLY), str(ARENA)]
 
 
 def stop_tree(pid: int) -> None:
@@ -31,6 +37,12 @@ def stop_tree(pid: int) -> None:
 class DatasetControls(qtw.QWidget):
     """One row: start, stop and the latest thing the work said."""
 
+    START = "Start training"
+    TIP = ("Builds every item's layouts and tests them in a separate copy of Factorio. "
+           "Keeps running and repeats when your recipes change.")
+    IDLE = "Training is not running."
+    OPTION = True
+
     def __init__(self, parent=None, *, command=dataset_command):
         super().__init__(parent)
         self.command = command
@@ -38,16 +50,15 @@ class DatasetControls(qtw.QWidget):
         self.stopping = False
         row = qtw.QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
-        self.start_button = qtw.QPushButton("Start training")
-        self.start_button.setToolTip(
-            "Builds every item's layouts and tests them in a separate copy of Factorio. "
-            "Keeps running and repeats when your recipes change.")
+        self.start_button = qtw.QPushButton(self.START)
+        self.start_button.setToolTip(self.TIP)
         self.start_button.clicked.connect(self.start)
         self.stop_button = qtw.QPushButton("Stop")
         self.stop_button.setEnabled(False)
         self.stop_button.clicked.connect(self.stop)
         self.modules_box = qtw.QCheckBox("Also with modules and beacons")
-        self.status = qtw.QLabel("Training is not running.")
+        self.modules_box.setVisible(self.OPTION)
+        self.status = qtw.QLabel(self.IDLE)
         self.status.setWordWrap(True)
         for widget in (self.start_button, self.stop_button, self.modules_box):
             row.addWidget(widget)
@@ -108,6 +119,19 @@ class DatasetControls(qtw.QWidget):
         self.modules_box.setEnabled(True)
         self.stop_button.setEnabled(False)
         if self.stopping:
-            self.status.setText("Stopped. Finished layouts and test results are kept.")
+            self.status.setText("Stopped. Finished work and test results are kept.")
         elif code:
-            self.status.setText(f"Training stopped with a problem: {self.status.text()}")
+            self.status.setText(f"Stopped with a problem: {self.status.text()}")
+
+
+class ArenaControls(DatasetControls):
+    """The same row for the arena, where the local AI designs the blueprints."""
+
+    START = "Start AI arena"
+    TIP = ("The local AI designs layouts for simple items, the spare game builds and measures each "
+           "one, and every attempt is saved as data. Needs the local AI running (Launch game).")
+    IDLE = "The AI arena is not running."
+    OPTION = False
+
+    def __init__(self, parent=None, *, command=arena_command):
+        super().__init__(parent, command=command)

@@ -21,7 +21,7 @@ from blueprint_training import (
     training_catalog,
 )
 from local_ai_health import healthy_local_ai
-from qt_dataset_controls import DatasetControls
+from qt_dataset_controls import ArenaControls, DatasetControls
 from qt_factorio_icons import icon_pixmap
 
 qtw = import_module("PySide6.QtWidgets")
@@ -154,6 +154,8 @@ class TrainingPanel(qtw.QWidget):
         root = qtw.QVBoxLayout(self)
         self.dataset = DatasetControls(self)
         root.addWidget(self.dataset)
+        self.arena = ArenaControls(self)
+        root.addWidget(self.arena)
         asking = qtw.QHBoxLayout()
         self.prompt = qtw.QLineEdit()
         self.prompt.setPlaceholderText("Ask the AI, for example: 90 iron gear wheels per minute")

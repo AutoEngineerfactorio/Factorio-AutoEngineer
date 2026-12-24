@@ -78,6 +78,15 @@ class DatasetControlTests(unittest.TestCase):
             self.wait(lambda: not panel.running())
         self.assertEqual(panel.status.text(), "16384" if os.name == "nt" else "10")
 
+    def test_the_arena_row_runs_the_arena_quietly(self):
+        panel = controls.ArenaControls()
+        self.addCleanup(panel.stop)
+        self.assertEqual(panel.start_button.text(), "Start AI arena")
+        self.assertTrue(panel.modules_box.isHidden())
+        command = controls.arena_command()
+        self.assertTrue(command[-2].endswith("low_priority.py"))
+        self.assertTrue(command[-1].endswith("blueprint_arena.py"))
+
     def test_the_command_tests_every_layout(self):
         self.assertIn("--test", controls.dataset_command(False))
         self.assertIn("--modules", controls.dataset_command(True))
