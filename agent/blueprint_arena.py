@@ -419,6 +419,29 @@ def local_player(url: str = LOCAL_AI_URL, think: bool = False, timeout: float = 
     return play
 
 
+def claude_player(model: str = "sonnet", timeout: float = 900) -> Player:
+    """Claude, through the ``claude`` command line in print mode (no tools, no saved session)."""
+    import subprocess
+    import tempfile
+
+    def play(messages: Sequence[Mapping[str, str]]) -> str:
+        system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
+        talk = "\n\n".join(("Your earlier answer:\n" if m["role"] == "assistant" else "") + m["content"]
+                            for m in messages if m["role"] != "system")
+        command = ["claude", "-p", "--model", model, "--tools", "", "--no-session-persistence",
+                   "--system-prompt", system]
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                done = subprocess.run(command, input=talk, capture_output=True, text=True,
+                                      encoding="utf-8", timeout=timeout, cwd=folder, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise ArenaError("Claude did not answer") from exc
+        if done.returncode or not done.stdout.strip():
+            raise ArenaError("Claude gave no answer: " + (done.stderr or "").strip()[:200])
+        return done.stdout
+    return play
+
+
 def play_task(task: Task, player: Player, database: Path, *, run: str, name: str,
               attempts: int = ATTEMPTS, game: Path = GAME,
               tester: Callable[..., Mapping[str, Any]] = run_game,
@@ -534,6 +557,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--attempts", type=int, default=ATTEMPTS)
     parser.add_argument("--url", default=LOCAL_AI_URL, help="an OpenAI-compatible chat endpoint")
     parser.add_argument("--name", default="local", help="how the player is named in the records")
+    parser.add_argument("--claude", nargs="?", const="sonnet", metavar="MODEL",
+                        help="play with Claude through the claude command instead of the local AI")
     parser.add_argument("--think", action="store_true", help="let the model think first")
     parser.add_argument("--limit", type=int, help="stop after this many tasks")
     parser.add_argument("--no-baseline", action="store_true", help="skip testing the generator")
@@ -543,7 +568,9 @@ def main(argv: list[str] | None = None) -> int:
     args.home.mkdir(parents=True, exist_ok=True)
     database = args.home / "arena.sqlite"
     run = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    player = local_player(args.url, args.think)
+    player = claude_player(args.claude) if args.claude else local_player(args.url, args.think)
+    if args.claude and args.name == "local":
+        args.name = f"claude-{args.claude}"
     done = passed = 0
     for rate in args.rates:
         for item in items:
