@@ -303,6 +303,36 @@ class FluidTests(unittest.TestCase):
         self.assertIn("- pipe-to-ground", text)
         self.assertNotIn("FLUID PORTS", arena.system_prompt(TASK))
 
+    def test_an_input_joined_to_another_fluid_is_refused(self):
+        task = arena.Task("lubricant", 30.0, None, FLUID_PARTS, FLUID_BASELINE, (), ("heavy-oil", "water"))
+        entities = [*FLUID_GOOD["entities"], {"name": "pipe", "x": 1, "y": -1},
+                    {"name": "pipe", "x": 2, "y": -1}]
+        answer = dict(FLUID_GOOD, entities=entities, inputs=[
+            {"x": 0, "y": -1, "items": ["heavy-oil"]}, {"x": 2, "y": -1, "items": ["water"]}])
+        design, issues = arena.read_design(json.dumps(answer), task)
+        self.assertIsNone(design)
+        self.assertTrue(any("different fluids would mix: heavy-oil at 0,-1 and water at 2,-1" in text
+                            for text in issues), issues)
+
+    def test_outputs_may_share_pipes_and_underground_pipes_join_their_partner(self):
+        task = arena.Task("lubricant", 30.0, None, FLUID_PARTS, FLUID_BASELINE, (), ("heavy-oil",))
+        entities = [*FLUID_GOOD["entities"], {"name": "pipe", "x": 3, "y": 3}]
+        answer = dict(FLUID_GOOD, entities=entities, outputs=[
+            {"x": 2, "y": 3, "item": "lubricant"}, {"x": 3, "y": 3, "item": "heavy-oil"}])
+        design, issues = arena.read_design(json.dumps(answer), task)
+        self.assertEqual(issues, [])
+        assert design is not None
+        under = [{"name": "pipe-to-ground", "x": 10, "y": 0, "direction": "west"},
+                 {"name": "pipe-to-ground", "x": 14, "y": 0, "direction": "east"},
+                 {"name": "pipe", "x": 9, "y": 0}, {"name": "pipe", "x": 15, "y": 0}]
+        placed = [{"name": e["name"], "position": {"x": e["x"] + 0.5, "y": e["y"] + 0.5},
+                   **({"direction": arena.DIRECTIONS[e["direction"]]} if "direction" in e else {})}
+                  for e in under]
+        ports = [{"kind": "pipe", "items": ["water"], "x": 9, "y": 0},
+                 {"kind": "pipe", "item": "sulfur", "x": 15, "y": 0}]
+        found = arena._mixed_fluids(placed, FLUID_PARTS["infrastructure"], ports)
+        self.assertEqual(len(found), 1)
+
     def test_the_picture_shows_pipes(self):
         design, _ = self.read()
         assert design is not None

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sqlite3
 import sys
@@ -335,6 +336,7 @@ def read_design(reply: str, task: Task) -> tuple[Design | None, list[str]]:
     outputs = _ports(answer.get("outputs"), "outputs", placed, grid, task, problems)
     if outputs and not any(port["item"] == task.item for port in outputs):
         problems.append(f"no output carries {task.item}")
+    problems += _mixed_fluids(placed, infra, inputs + outputs)
     if problems:
         return None, problems
     for number, entity in enumerate(placed, 1):
@@ -418,6 +420,78 @@ def _ports(listed: Any, key: str, placed: list, grid: dict, task: Task,
                 continue
             ports.append({"item": spec["item"], "kind": "belt", "x": tile[0], "y": tile[1]})
     return ports
+
+
+def _mixed_fluids(placed: list[dict[str, Any]], infra: list[dict[str, Any]],
+                  ports: list[dict[str, Any]]) -> list[str]:
+    """Name the ports whose pipes join an input of another fluid.
+
+    An input pours its fluid in endlessly, so a pipe that joins it to another fluid's
+    port can never work.  Outputs only drain, so two of them may share pipes.
+    """
+    reach = {row["name"]: row.get("max_distance") or 0 for row in infra if row.get("type") == "pipe-to-ground"}
+    nodes: dict[tuple[int, int], dict[str, Any]] = {}
+    for entity in placed:
+        if entity["name"] == "pipe" or entity["name"] in reach:
+            nodes[(math.floor(entity["position"]["x"]), math.floor(entity["position"]["y"]))] = entity
+    if not nodes:
+        return []
+    step = {value: STEP[name] for name, value in DIRECTIONS.items()}
+    for port in ports:
+        if port["kind"] == "pipe":      # the game's own pipe, which joins all four neighbours
+            side = -1 if "items" in port else 1
+            nodes[(port["x"], port["y"] + side)] = {"name": "pipe"}
+    parent = {tile: tile for tile in nodes}
+
+    def find(tile: tuple[int, int]) -> tuple[int, int]:
+        while parent[tile] != tile:
+            parent[tile] = parent[parent[tile]]
+            tile = parent[tile]
+        return tile
+
+    def join(first: tuple[int, int], second: tuple[int, int]) -> None:
+        parent[find(first)] = find(second)
+
+    for (x, y), entity in nodes.items():
+        if entity["name"] in reach:
+            dx, dy = step[entity.get("direction", 0)]
+            for tile in ((x + dx, y + dy),):
+                other = nodes.get(tile)
+                if other is not None and (other["name"] not in reach
+                                          or step[other.get("direction", 0)] == (-dx, -dy)):
+                    join((x, y), tile)
+            for gap in range(1, reach[entity["name"]] + 1):
+                tile = (x - dx * gap, y - dy * gap)
+                other = nodes.get(tile)
+                if other is not None and other["name"] in reach and step[other.get("direction", 0)] == (-dx, -dy):
+                    join((x, y), tile)
+                    break
+            continue
+        for tile in ((x + 1, y), (x, y + 1)):
+            other = nodes.get(tile)
+            if other is None:
+                continue
+            if other["name"] in reach:
+                dx, dy = step[other.get("direction", 0)]
+                if (tile[0] + dx, tile[1] + dy) != (x, y):
+                    continue
+            join((x, y), tile)
+    carried: dict[tuple[int, int], dict[str, tuple[int, int]]] = {}
+    pouring: set[tuple[int, int]] = set()
+    for port in ports:
+        if port["kind"] == "pipe":
+            fluid = port["items"][0] if "items" in port else port["item"]
+            root = find((port["x"], port["y"]))
+            carried.setdefault(root, {}).setdefault(fluid, (port["x"], port["y"]))
+            if "items" in port:
+                pouring.add(root)
+    found = []
+    for root, fluids in carried.items():
+        if root in pouring and len(fluids) > 1:
+            names = sorted(fluids.items())
+            found.append("these pipes join up, so different fluids would mix: "
+                         + " and ".join(f"{name} at {spot[0]},{spot[1]}" for name, spot in names))
+    return found
 
 
 def _pipe_port(key: str, spec: Mapping[str, Any], tile: tuple[int, int], grid: dict,

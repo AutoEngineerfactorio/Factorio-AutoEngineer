@@ -153,9 +153,16 @@ local function setup(job)
     record.extras, record.chests = {}, {}
     local function place(spec)
         spec.force = force
-        local entity = surface.can_place_entity{name=spec.name, position=spec.position,
-            direction=spec.direction, force=force} and surface.create_entity(spec)
-        if not entity then error("no room for a " .. spec.name) end
+        -- A supply or drain pipe may touch pipes of other fluids; the layout is judged on
+        -- what then flows, not refused at placement.
+        local entity = spec.name == "infinity-pipe" and surface.create_entity(spec)
+        entity = entity or (surface.can_place_entity{name=spec.name, position=spec.position,
+            direction=spec.direction, force=force} and surface.create_entity(spec))
+        if not entity then
+            local x, y = spec.position.x or spec.position[1], spec.position.y or spec.position[2]
+            error(string.format("no room for a %s at %d,%d", spec.name,
+                math.floor(x - record.dx), math.floor(y - record.dy)))
+        end
         record.extras[#record.extras + 1] = entity
         return entity
     end
