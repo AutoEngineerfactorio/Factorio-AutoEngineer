@@ -273,12 +273,20 @@ def _recipe_option(recipe: Mapping[str, Any], researched: frozenset[str],
             continue
         outputs[key] = outputs.get(key, 0.0) + amount
         probability = _finite(part.get("independent_probability"))
+        fraction = _finite(part.get("extra_count_fraction")) or 0.0
         if probability is not None and probability < 1.0:
             deterministic = False
             probabilistic.append(key)
-            expected[key] = expected.get(key, 0.0) + amount * probability
+            expected[key] = expected.get(key, 0.0) + (amount + fraction) * probability
             minimum[key] = minimum.get(key, 0.0) + amount * probability
-            maximum[key] = maximum.get(key, 0.0) + amount
+            maximum[key] = maximum.get(key, 0.0) + amount + (1 if fraction > 0 else 0)
+        elif fraction > 0:
+            # "amount, plus a chance of one more" is not a fixed yield.
+            deterministic = False
+            probabilistic.append(key)
+            expected[key] = expected.get(key, 0.0) + amount + fraction
+            minimum[key] = minimum.get(key, 0.0) + amount
+            maximum[key] = maximum.get(key, 0.0) + amount + 1
         else:
             expected[key] = expected.get(key, 0.0) + amount
             minimum[key] = minimum.get(key, 0.0) + amount

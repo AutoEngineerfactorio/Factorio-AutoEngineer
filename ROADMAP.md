@@ -148,6 +148,14 @@ evaluated only after supervised combat passes.
 
 **Done when:** measured 1-hour and 8-hour runs survive interrupted model, network and server, with takeover and a replayable log.
 
+**Experience memo.** After each run, the AI rereads its own decision log and writes a short lessons file (what failed,
+what to avoid, what worked). The next run on a fresh map starts with that memo, so mistakes are not repeated. Each decision
+already records a goal, the current state and the next step; a line about every 4 game minutes is enough to build the memo from.
+The memo is plain text you can read and edit, is versioned per profile, and is shown to the AI as advice, never as a permission.
+Idea taken from the public AI Megabase channel, where a Claude run carried such a memo into a new world.
+
+**Done when (memo):** a second run on a new seed uses the first run's memo, and its repeated-mistake count is lower in the replayable log.
+
 ### 11. Full game and public release (R18, R19)
 
 Fresh start to rocket launch and Space Age victory; multiplayer and remaining edge cases; megafactory scaling at 100, 1,000 and 10,000 science per minute;
@@ -166,6 +174,8 @@ in its own profile. Movement, combat, blueprints and safety are re-tested for ev
 
 ## Also after H1
 
+- **Experience memo in Semi-Autonomous mode.** Offer the same lessons file to the supervised agent early, so approved
+  runs also learn from earlier ones. You approve every line before it is used.
 - **Community blueprint and reference research** (wiki, mod portal, forums, video), with source, license and version
   recorded. Never auto-place a downloaded design.
 - **Code cleanup and consolidation**, done before step 6, with tests and performance measured before and after.
