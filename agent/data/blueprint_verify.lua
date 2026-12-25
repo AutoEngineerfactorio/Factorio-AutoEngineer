@@ -130,19 +130,7 @@ local function setup(job)
     end
     record.result.placed = #entities
     record.entities, record.machines = entities, machines
-    local source = add_power(surface, force, poles)
-    if not source then
-        record.result.error = "no free spot next to a pole for the power source"
-        record.done = true
-        return record
-    end
-    record.source = source
-    local dark = 0
-    for _, pole in ipairs(poles) do
-        if pole.electric_network_id ~= source.electric_network_id then dark = dark + 1 end
-    end
-    record.result.unconnected_poles = dark
-
+    -- The ports go in first: the power source takes any free spot, which could be theirs.
     local function at(port)
         local found = surface.find_entities_filtered{
             position={port.x + record.dx + 0.5, port.y + record.dy + 0.5},
@@ -213,6 +201,19 @@ local function setup(job)
         end
     end
     if measured == 0 then error("no output to measure") end
+    local source = add_power(surface, force, poles)
+    if not source then
+        record.result.error = "no free spot next to a pole for the power source"
+        record.done = true
+        return record
+    end
+    record.source = source
+    local dark = 0
+    for _, pole in ipairs(poles) do
+        if pole.electric_network_id ~= source.electric_network_id then dark = dark + 1 end
+    end
+    record.result.unconnected_poles = dark
+
     record.done = record.result.error ~= nil
     return record
 end
