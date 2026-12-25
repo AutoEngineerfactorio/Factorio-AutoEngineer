@@ -243,5 +243,79 @@ class PlayingTests(unittest.TestCase):
         self.assertEqual(task.raw, ("iron-plate",))
 
 
+FLUID_PARTS = {
+    **PARTS,
+    "recipes": [{"name": "lubricant", "category": "chemistry", "crafting_time": 1,
+                 "ingredients": [{"name": "heavy-oil", "type": "fluid", "amount": 10, "fluidbox_index": 1}],
+                 "products": [{"name": "lubricant", "type": "fluid", "amount": 10}]}],
+    "machines": [{"name": "chemical-plant", "energy_source": "electric", "size": {"width": 3, "height": 3},
+                  "crafting_speed": 1, "crafting_categories": ["chemistry"],
+                  "fluid_ports": [
+                      {"production_type": "input", "direction": 0, "positions": [{"x": -1, "y": -1}]},
+                      {"production_type": "output", "direction": 8, "positions": [{"x": 1, "y": 1}]}]}],
+    "infrastructure": [*PARTS["infrastructure"],
+                       {"name": "pipe", "type": "pipe", "size": {"width": 1, "height": 1}},
+                       {"name": "pipe-to-ground", "type": "pipe-to-ground", "max_distance": 10,
+                        "size": {"width": 1, "height": 1}}]}
+FLUID_BASELINE = dict(BASELINE, stages=[{"recipe": "lubricant", "machine": "chemical-plant", "count": 1}],
+                      inputs=[{"items": ["heavy-oil"], "kind": "pipe", "x": 0, "y": 0}],
+                      outputs=[{"item": "lubricant", "kind": "pipe", "x": 0, "y": 0}])
+FLUID_TASK = arena.Task("lubricant", 30.0, None, FLUID_PARTS, FLUID_BASELINE, (), ("heavy-oil",))
+FLUID_GOOD = {
+    "entities": [
+        {"name": "chemical-plant", "x": 0, "y": 0, "recipe": "lubricant"},
+        {"name": "pipe", "x": 0, "y": -1},
+        {"name": "pipe", "x": 2, "y": 3},
+        {"name": "small-electric-pole", "x": 3, "y": 0}],
+    "inputs": [{"x": 0, "y": -1, "items": ["heavy-oil"]}],
+    "outputs": [{"x": 2, "y": 3, "item": "lubricant"}]}
+
+
+class FluidTests(unittest.TestCase):
+    def read(self, **edits):
+        design = {**json.loads(json.dumps(FLUID_GOOD)), **edits}
+        return arena.read_design(json.dumps(design), FLUID_TASK)
+
+    def test_a_piped_design_becomes_pipe_ports(self):
+        design, issues = self.read()
+        self.assertEqual(issues, [])
+        assert design is not None
+        self.assertEqual(design.inputs, [{"items": ["heavy-oil"], "kind": "pipe", "x": 0, "y": -1}])
+        self.assertEqual(design.outputs, [{"item": "lubricant", "kind": "pipe", "x": 2, "y": 3}])
+
+    def test_the_supply_and_drain_tiles_must_be_free(self):
+        blocked = [*FLUID_GOOD["entities"], {"name": "pipe", "x": 0, "y": -2}]
+        _, issues = self.read(entities=blocked)
+        self.assertTrue(any("north of the pipe must be empty" in text for text in issues), issues)
+        blocked = [*FLUID_GOOD["entities"], {"name": "pipe", "x": 2, "y": 4}]
+        _, issues = self.read(entities=blocked)
+        self.assertTrue(any("south of the pipe must be empty" in text for text in issues), issues)
+
+    def test_only_the_offered_fluids_may_be_piped_in(self):
+        _, issues = self.read(inputs=[{"x": 0, "y": -1, "items": ["water"]}])
+        self.assertTrue(any("one of heavy-oil" in text for text in issues), issues)
+
+    def test_the_prompt_tells_where_the_machine_connects(self):
+        text = arena.system_prompt(FLUID_TASK)
+        self.assertIn("fluid input 1 at 0,-1", text)
+        self.assertIn("fluid output 1 at 2,3", text)
+        self.assertIn("(fluid input 1)", text)
+        self.assertIn("- pipe-to-ground", text)
+        self.assertNotIn("FLUID PORTS", arena.system_prompt(TASK))
+
+    def test_the_picture_shows_pipes(self):
+        design, _ = self.read()
+        assert design is not None
+        self.assertIn("=", arena.picture(design))
+
+    def test_tasks_are_sorted_into_solid_and_fluid(self):
+        with mock.patch.object(arena, "catalog_for", return_value=FLUID_PARTS), \
+                mock.patch.object(arena, "build", return_value=dict(FLUID_BASELINE, copies=1)):
+            self.assertIsNone(arena.make_task({}, "lubricant", 30))
+            task = arena.make_task({}, "lubricant", 30, fluids=True)
+        assert task is not None
+        self.assertEqual((task.raw, task.fluid_in, task.fluid), ((), ("heavy-oil",), True))
+
+
 if __name__ == "__main__":
     unittest.main()

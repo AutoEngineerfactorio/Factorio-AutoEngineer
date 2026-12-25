@@ -5,7 +5,9 @@ a model does when it must design a layout itself, which mistakes it makes and ho
 it fares against the generator on the same task.  Every attempt is stored with
 the model's own words, what was wrong and what the game measured.
 
-Only solid-item tasks (belts and inserters, no pipes) are used for now.
+Tasks are either solid (belts and inserters) or fluid (pipes as well, for oil, water
+and everything made from them).  Pipes are plain pipes and underground pipes; pumps and
+tanks are left to the generator.
 """
 from __future__ import annotations
 
@@ -53,7 +55,12 @@ class Task:
     belt: str | None
     parts: Mapping[str, Any]            # the catalog the task is played with
     baseline: Mapping[str, Any]         # the generator's own answer
-    raw: tuple[str, ...]                # what may be fed in: untouched resources
+    raw: tuple[str, ...]                # solid items that may be fed in: untouched resources
+    fluid_in: tuple[str, ...] = ()      # fluids that may be piped in
+
+    @property
+    def fluid(self) -> bool:
+        return any(entry["kind"] == "pipe" for entry in self.baseline["inputs"] + self.baseline["outputs"])
 
     @property
     def label(self) -> str:
@@ -61,24 +68,36 @@ class Task:
 
 
 def make_task(catalog: Mapping[str, Any], item: str, per_minute: float,
-              belt: str | None = None, chosen: str = "Everything") -> Task | None:
-    """A task, or None when the generator cannot do it with belts alone."""
+              belt: str | None = None, chosen: str = "Everything",
+              fluids: bool = False) -> Task | None:
+    """A task, or None when the generator cannot do it as one block of that kind.
+
+    ``fluids`` False gives belt-only tasks; True gives tasks that use pipes.
+    """
     parts = catalog_for(catalog, chosen)
     baseline = build(parts, item, per_minute, belt)
     if baseline["status"] != "ok" or baseline.get("copies", 1) != 1:
         return None
-    if any(entry["kind"] != "belt" for entry in baseline["inputs"] + baseline["outputs"]):
+    ports = baseline["inputs"] + baseline["outputs"]
+    if any(entry["kind"] not in ("belt", "pipe") for entry in ports):
         return None
-    if len(baseline["document"]["blueprint"]["entities"]) > MAX_TASK:
+    if any(entry["kind"] == "pipe" for entry in ports) != fluids:
         return None
-    if any(not entity_is_solid(entity) for entity in baseline["document"]["blueprint"]["entities"]):
+    entities = baseline["document"]["blueprint"]["entities"]
+    if len(entities) > MAX_TASK:
         return None
-    raw = sorted({name for entry in baseline["inputs"] for name in entry["items"]})
-    return Task(item, per_minute, belt, parts, baseline, tuple(raw))
+    if any(not entity_can_be_played(entity) for entity in entities):
+        return None
+    raw = sorted({name for entry in baseline["inputs"] if entry["kind"] == "belt"
+                  for name in entry["items"]})
+    piped = sorted({name for entry in baseline["inputs"] if entry["kind"] == "pipe"
+                    for name in entry["items"]})
+    return Task(item, per_minute, belt, parts, baseline, tuple(raw), tuple(piped))
 
 
-def entity_is_solid(entity: Mapping[str, Any]) -> bool:
-    return "pipe" not in entity["name"] and "pump" not in entity["name"]
+def entity_can_be_played(entity: Mapping[str, Any]) -> bool:
+    """Pumps and tanks are not offered to players, so a layout that needs one is left out."""
+    return "pump" not in entity["name"] and "tank" not in entity["name"]
 
 
 # --- what the model is told ------------------------------------------------------
@@ -91,9 +110,37 @@ def _usable(task: Task) -> tuple[list[dict], list[dict], list[dict]]:
                 if row.get("energy_source") == "electric" and row.get("size")
                 and wanted & set(row["crafting_categories"])]
     kinds = ("transport-belt", "underground-belt", "splitter", "inserter", "electric-pole")
+    if task.fluid:
+        kinds += ("pipe", "pipe-to-ground")
     infra = [row for row in task.parts["infrastructure"]
              if row.get("type") in kinds and not row["name"].startswith("burner")]
     return machines, infra, recipes
+
+
+def connections(row: Mapping[str, Any]) -> list[str]:
+    """Where a machine's pipes connect, as tiles relative to its top-left tile.
+
+    The pipe goes on the tile just outside the machine, in front of the connection.
+    Machines are not rotated, so only the upright orientation is described.
+    """
+    width, height = row["size"]["width"], row["size"]["height"]
+    if width % 2 == 0 or height % 2 == 0:
+        return []
+    ahead = {0: (0, -1), 4: (1, 0), 8: (0, 1), 12: (-1, 0)}
+    found, seen = [], {"input": 0, "output": 0}
+    for port in row.get("fluid_ports") or ():
+        kind = port.get("production_type")
+        if kind not in seen or not port.get("positions"):
+            continue
+        seen[kind] += 1
+        spot = port["positions"][0]
+        step = ahead.get(port.get("direction", 0))
+        if step is None or any(float(spot[k]) != int(spot[k]) for k in "xy"):
+            continue
+        x = width // 2 + int(spot["x"]) + step[0]
+        y = height // 2 + int(spot["y"]) + step[1]
+        found.append(f"fluid {kind} {seen[kind]} at {x},{y}")
+    return found
 
 
 def _row_text(row: Mapping[str, Any]) -> str:
@@ -106,6 +153,11 @@ def _row_text(row: Mapping[str, Any]) -> str:
         extra = f", powers {row['supply_area_distance'] * 2:g}x{row['supply_area_distance'] * 2:g} tiles"
     elif row.get("type") == "underground-belt":
         extra = f", goes under up to {row.get('max_distance', 4) - 1} tiles"
+    elif row.get("type") == "pipe":
+        extra = ", joins every pipe or machine connection next to it"
+    elif row.get("type") == "pipe-to-ground":
+        extra = (f", direction = the side its above-ground opening faces; the other end is up to "
+                 f"{row.get('max_distance', 10)} tiles away in a straight line, facing back")
     elif row.get("belt_speed"):
         extra = f", carries {row['belt_speed'] * 480:g} items/s"
     return f"- {row['name']} ({width}x{height}{extra})"
@@ -123,6 +175,8 @@ def system_prompt(task: Task) -> str:
         "- recipe: required for every assembling machine and furnace.",
         "- pickup (north/east/south/west): for an inserter, the side it takes items FROM. It drops on "
         "the opposite side. An inserter touches the tile next to it (or 2 away for long-handed).",
+        "- direction also gives the side an underground pipe (pipe-to-ground) opens to above ground; "
+        "its other side goes underground toward its partner, which faces the opposite way.",
         "- type (input/output): for an underground belt: input is where items go under, output where they "
         "come up. Both use direction = the way items move.",
         "Machines are not rotated. Inserters move items between belts and machines, or from machine to "
@@ -136,7 +190,18 @@ def system_prompt(task: Task) -> str:
         "point away from the empty tiles.",
         '- "outputs": [{"x":..,"y":..,"item":"' + task.item + '"}] -- x,y is the LAST belt tile; the game '
         "empties it ahead (the two tiles ahead must be empty).",
-        "You may feed in only these items: " + ", ".join(task.raw) + ".",
+        "You may feed in only these items: " + (", ".join(task.raw) or "none") + ".",
+        *(["FLUID PORTS: a fluid enters or leaves on a plain pipe, declared in the same lists. "
+           '"inputs": {"x":..,"y":..,"items":["water"]} -- the game supplies the fluid from the tile '
+           "directly NORTH of that pipe; that tile must be empty and no other pipe may touch it. "
+           '"outputs": {"x":..,"y":..,"item":"lubricant"} -- the game drains the fluid '
+           "through the tile directly SOUTH of that pipe; that tile must be empty (side-by-side output "
+           "pipes may share a row). Every fluid a machine makes that you do not use, "
+           "including by-products, needs its own output pipe or it will back up. You may pipe in only: "
+           + ", ".join(task.fluid_in) + ".",
+           "Pipes join whatever is next to them, so keep different fluids apart. Fluid machines connect "
+           "where the MACHINES list says (a pipe on that tile joins it). Recipe lines say which fluid "
+           "input a fluid ingredient uses."] if task.fluid else []),
         "",
         f"TASK: make {task.per_minute:g} {task.item} per minute, measured for 25 minutes after the "
         "factory fills. At least 95% of that counts as success. Use as few machines as you can; "
@@ -144,14 +209,18 @@ def system_prompt(task: Task) -> str:
         "",
         "RECIPES:"]
     for row in recipes:
-        ins = ", ".join(f"{i['amount']:g} {i['name']}" for i in row["ingredients"])
+        ins = ", ".join(f"{i['amount']:g} {i['name']}"
+                        + (f" (fluid input {i['fluidbox_index']})" if i.get("fluidbox_index") else "")
+                        for i in row["ingredients"])
         outs = ", ".join(f"{p['amount']:g} {p['name']}" for p in row["products"])
         lines.append(f"- {row['name']}: {ins} -> {outs} in {row['crafting_time']:g}s "
                      f"(category {row.get('category')})")
     lines += ["", "MACHINES (crafting speed multiplies the recipe speed):"]
     for row in machines:
+        ports = connections(row) if task.fluid else []
         lines.append(_row_text(row).rstrip(")") + f", speed {row['crafting_speed']:g}, "
-                     f"makes {'/'.join(row['crafting_categories'])})")
+                     f"makes {'/'.join(row['crafting_categories'])}"
+                     + (", " + "; ".join(ports) if ports else "") + ")")
     lines += ["", "OTHER ENTITIES:"] + [_row_text(row) for row in infra]
     if task.belt:
         lines.append(f"Use the {task.belt} for belts.")
@@ -214,14 +283,14 @@ def read_design(reply: str, task: Task) -> tuple[Design | None, list[str]]:
         kind = row.get("type")
         width, height = row["size"]["width"], row["size"]["height"]
         direction = spec.get("direction")
-        if kind in ("transport-belt", "underground-belt", "splitter"):
+        if kind in ("transport-belt", "underground-belt", "splitter", "pipe-to-ground"):
             if direction not in DIRECTIONS:
                 problems.append(f"{where}: needs a direction (north/east/south/west)")
                 continue
             if kind == "splitter" and direction in ("east", "west"):
                 width, height = height, width
         entity: dict[str, Any] = {"name": spec["name"]}
-        if kind in ("transport-belt", "underground-belt", "splitter"):
+        if kind in ("transport-belt", "underground-belt", "splitter", "pipe-to-ground"):
             entity["direction"] = DIRECTIONS[str(direction)]
         if kind == "underground-belt":
             if spec.get("type") not in ("input", "output"):
@@ -320,6 +389,9 @@ def _ports(listed: Any, key: str, placed: list, grid: dict, task: Task,
         tile = (spec["x"], spec["y"])
         index = grid.get(tile)
         entity = placed[index] if index is not None else None
+        if entity is not None and entity["name"] == "pipe":
+            _pipe_port(key, spec, tile, grid, task, problems, ports)
+            continue
         if entity is None or "belt" not in entity["name"] or "splitter" in entity["name"]:
             problems.append(f"{key} at {tile[0]},{tile[1]}: there is no belt on that tile")
             continue
@@ -346,6 +418,28 @@ def _ports(listed: Any, key: str, placed: list, grid: dict, task: Task,
                 continue
             ports.append({"item": spec["item"], "kind": "belt", "x": tile[0], "y": tile[1]})
     return ports
+
+
+def _pipe_port(key: str, spec: Mapping[str, Any], tile: tuple[int, int], grid: dict,
+               task: Task, problems: list[str], ports: list[dict[str, Any]]) -> None:
+    """A fluid port: the game puts its supply pipe north of an input and its drain south of an output."""
+    side = -1 if key == "inputs" else 1
+    x, y = tile
+    if (x, y + side) in grid:
+        where = "north" if key == "inputs" else "south"
+        problems.append(f"{key} at {x},{y}: the tile {where} of the pipe must be empty")
+        return
+    if key == "inputs":
+        items = spec.get("items")
+        if (not isinstance(items, list) or len(items) != 1
+                or items[0] not in task.fluid_in):
+            problems.append(f"inputs at {x},{y}: a pipe carries one fluid, one of " + ", ".join(task.fluid_in))
+            return
+        ports.append({"items": items, "kind": "pipe", "x": x, "y": y})
+    elif isinstance(spec.get("item"), str):
+        ports.append({"item": spec["item"], "kind": "pipe", "x": x, "y": y})
+    else:
+        problems.append(f"outputs at {x},{y}: needs an item")
 
 
 # --- what the game is asked ----------------------------------------------------------
@@ -378,6 +472,10 @@ def picture(design: Design) -> str:
             glyphs[index] = "S"
         elif "belt" in name:
             glyphs[index] = arrows[entity["direction"]]
+        elif name == "pipe":
+            glyphs[index] = "="
+        elif "pipe-to-ground" in name:
+            glyphs[index] = "G"
         elif "inserter" in name:
             glyphs[index] = "i"
         else:
@@ -388,7 +486,7 @@ def picture(design: Design) -> str:
                             for x in range(min(xs), max(xs) + 1)))
     legend = ", ".join(f"{glyph}={recipe}" for recipe, glyph in names.items())
     return (f"top-left tile is {min(xs)},{min(ys)}; ^>v< belts, U/u underground in/out, "
-            f"S splitter, i inserter, P pole, {legend}\n" + "\n".join(rows))
+            f"S splitter, = pipe, G underground pipe, i inserter, P pole, {legend}\n" + "\n".join(rows))
 
 
 def measure(jobs: Sequence[Mapping[str, Any]], tester: Callable[..., Mapping[str, Any]],
@@ -527,8 +625,8 @@ def oracle_reply(task: Task) -> str:
                                 "y": int(entity["position"]["y"] - height / 2)}
         if "inserter" in entity["name"]:
             spec["pickup"] = names[entity.get("direction", 0)]
-        elif "direction" in entity:
-            spec["direction"] = names[entity["direction"]]
+        elif any(word in entity["name"] for word in ("belt", "splitter", "pipe-to-ground")):
+            spec["direction"] = names[entity.get("direction", 0)]
         for key in ("recipe", "type"):
             if key in entity:
                 spec[key] = entity[key]
@@ -559,6 +657,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--name", default="local", help="how the player is named in the records")
     parser.add_argument("--claude", nargs="?", const="sonnet", metavar="MODEL",
                         help="play with Claude through the claude command instead of the local AI")
+    parser.add_argument("--kinds", choices=("solid", "fluid", "both"), default="both",
+                        help="which tasks to play: belt-only, pipe tasks, or both")
     parser.add_argument("--think", action="store_true", help="let the model think first")
     parser.add_argument("--limit", type=int, help="stop after this many tasks")
     parser.add_argument("--no-baseline", action="store_true", help="skip testing the generator")
@@ -574,7 +674,10 @@ def main(argv: list[str] | None = None) -> int:
     done = passed = 0
     for rate in args.rates:
         for item in items:
-            task = make_task(catalog, item, rate, chosen="Vanilla")
+            task = None
+            for fluids, wanted in ((False, ("solid", "both")), (True, ("fluid", "both"))):
+                if task is None and args.kinds in wanted:
+                    task = make_task(catalog, item, rate, chosen="Vanilla", fluids=fluids)
             if task is None:
                 continue
             if args.limit is not None and done >= args.limit:
